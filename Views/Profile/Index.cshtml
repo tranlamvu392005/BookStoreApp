@@ -1,0 +1,302 @@
+﻿@model BookStoreApp.Models.UserProfile
+@{
+    ViewData["Title"] = "Trang cá nhân";
+    var recentOrders = ViewBag.RecentOrders as IEnumerable<BookStoreApp.Models.Order>
+                       ?? new List<BookStoreApp.Models.Order>();
+}
+
+<style>
+.profile-page { max-width: 1000px; margin: 2.5rem auto; padding: 0 2rem; }
+
+/* ── HERO BANNER ── */
+.profile-hero {
+    background: linear-gradient(135deg, var(--ink) 0%, #2D2420 100%);
+    border-radius: 20px; padding: 2.5rem 2rem; margin-bottom: 2rem;
+    display: flex; align-items: center; gap: 2rem; position: relative; overflow: hidden;
+}
+.profile-hero::before {
+    content: '📚'; position: absolute; right: 2rem; bottom: -20px;
+    font-size: 12rem; opacity: .05;
+}
+.avatar-big {
+    width: 88px; height: 88px; border-radius: 50%; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--amber), var(--amber-light));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2.2rem; font-weight: 900; color: #fff;
+    border: 3px solid rgba(255,255,255,.2);
+    box-shadow: 0 8px 24px rgba(0,0,0,.3);
+}
+.hero-name   { font-family:'Playfair Display',serif; font-size:1.75rem; font-weight:900; color:#fff; margin-bottom:.25rem; }
+.hero-email  { color: rgba(255,255,255,.55); font-size: .875rem; }
+.hero-stats  { display: flex; gap: 2rem; margin-top: 1.25rem; }
+.hero-stat   { text-align: center; }
+.hero-stat-n { font-family:'Playfair Display',serif; font-size: 1.4rem; font-weight: 900; color: var(--amber); }
+.hero-stat-l { font-size: .72rem; color: rgba(255,255,255,.45); margin-top: .1rem; }
+
+/* ── GRID ── */
+.profile-grid { display: grid; grid-template-columns: 1fr 340px; gap: 1.5rem; }
+
+/* ── FORM CARD ── */
+.form-card { background: #fff; border: 1px solid var(--border); border-radius: 20px; overflow: hidden; }
+.card-head { padding: 1.25rem 1.75rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: .6rem; }
+.card-head-title { font-family:'Playfair Display',serif; font-size: 1.1rem; font-weight: 700; color: var(--ink); }
+.card-head i { color: var(--amber); font-size: 1rem; }
+.card-body { padding: 1.75rem; }
+.form-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+/* Input styling */
+.fi-group { margin-bottom: 1.1rem; }
+.fi-label { display: flex; align-items: center; gap: .35rem; font-size: .8rem; font-weight: 600; color: var(--ink); margin-bottom: .35rem; }
+.fi-label i { color: var(--amber); font-size: .75rem; }
+.fi-input {
+    width: 100%; padding: .65rem 1rem;
+    border: 1.5px solid var(--border); border-radius: 10px;
+    font-size: .875rem; font-family: inherit; color: var(--ink);
+    transition: all .2s; background: #fff;
+}
+.fi-input:focus { outline: none; border-color: var(--amber); box-shadow: 0 0 0 3px rgba(212,130,42,.12); }
+.btn-save {
+    width: 100%; padding: .875rem; background: var(--amber); color: #fff;
+    border: none; border-radius: 10px; font-size: .95rem; font-weight: 700;
+    cursor: pointer; font-family: inherit;
+    display: flex; align-items: center; justify-content: center; gap: .5rem;
+    transition: all .25s; margin-top: .5rem;
+}
+.btn-save:hover { background: var(--amber-light); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(212,130,42,.35); }
+
+/* ── RIGHT PANEL ── */
+.right-stack { display: flex; flex-direction: column; gap: 1.25rem; }
+.mini-card { background: #fff; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+.mini-head { padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); font-weight: 700; font-size: .875rem; color: var(--ink); display: flex; justify-content: space-between; align-items: center; }
+.mini-head a { font-size: .78rem; color: var(--amber); text-decoration: none; font-weight: 600; }
+.mini-head a:hover { color: var(--amber-light); }
+.mini-body { padding: 1rem 1.25rem; }
+
+/* Recent orders mini */
+.order-mini-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: .55rem 0; border-bottom: 1px solid #f5f5f5; font-size: .8rem;
+}
+.order-mini-row:last-child { border-bottom: none; }
+.order-mini-id   { font-weight: 700; color: var(--ink); }
+.order-mini-date { color: var(--warm-gray); font-size: .72rem; }
+.order-mini-amt  { font-weight: 700; color: var(--amber); }
+.order-mini-badge { padding: .15rem .5rem; border-radius: 5px; font-size: .68rem; font-weight: 700; }
+
+/* Quick links */
+.quick-links { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.quick-link {
+    display: flex; flex-direction: column; align-items: center; gap: .35rem;
+    padding: .875rem .5rem; border-radius: 12px;
+    border: 1.5px solid var(--border); text-decoration: none;
+    color: var(--ink); transition: all .2s; background: #fff;
+    font-size: .78rem; font-weight: 600; text-align: center;
+}
+.quick-link:hover { border-color: var(--amber); background: var(--amber-pale); color: var(--amber); }
+.quick-link-icon { font-size: 1.3rem; }
+
+/* Password section */
+.password-row { display: flex; justify-content: space-between; align-items: center; }
+.password-label { font-size: .875rem; color: var(--warm-gray); }
+.btn-change-pass {
+    padding: .45rem 1rem; border-radius: 8px; font-size: .78rem;
+    font-weight: 600; font-family: inherit; cursor: pointer;
+    background: transparent; border: 1.5px solid var(--border); color: var(--ink);
+    text-decoration: none; display: inline-flex; align-items: center; gap: .35rem;
+    transition: all .2s;
+}
+.btn-change-pass:hover { border-color: var(--amber); color: var(--amber); }
+
+@@media (max-width:900px) {
+    .profile-grid { grid-template-columns: 1fr; }
+    .form-row2 { grid-template-columns: 1fr; }
+    .profile-hero { flex-direction: column; text-align: center; }
+    .hero-stats { justify-content: center; }
+}
+</style>
+
+<div class="profile-page">
+
+    <!-- Hero banner -->
+    <div class="profile-hero">
+        <div class="avatar-big">
+            @((Model?.FullName?.Substring(0,1).ToUpper()) ?? ViewBag.UserEmail?.ToString()?.Substring(0,1).ToUpper() ?? "U")
+        </div>
+        <div>
+            <div class="hero-name">
+                @(string.IsNullOrEmpty(Model?.FullName) ? "Chưa cập nhật tên" : Model.FullName)
+            </div>
+            <div class="hero-email">📧 @ViewBag.UserEmail</div>
+            @if (!string.IsNullOrEmpty(Model?.Phone))
+            { <div class="hero-email">📞 @Model.Phone</div> }
+            <div class="hero-stats">
+                <div class="hero-stat">
+                    <div class="hero-stat-n">@(ViewBag.TotalOrders ?? 0)</div>
+                    <div class="hero-stat-l">Đơn hàng</div>
+                </div>
+                <div class="hero-stat">
+                    <div class="hero-stat-n">@(ViewBag.TotalReviews ?? 0)</div>
+                    <div class="hero-stat-l">Đánh giá</div>
+                </div>
+                <div class="hero-stat">
+                    <div class="hero-stat-n">@(ViewBag.TotalWishlist ?? 0)</div>
+                    <div class="hero-stat-l">Yêu thích</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="profile-grid">
+
+        <!-- LEFT: Form -->
+        <div class="form-card">
+            <div class="card-head">
+                <i class="fas fa-user-edit"></i>
+                <span class="card-head-title">Thông tin cá nhân</span>
+            </div>
+            <div class="card-body">
+                <form asp-controller="Profile" asp-action="Save" asp-area="" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="Id" value="@(Model?.Id ?? 0)" />
+
+                    <div class="form-row2">
+                        <div class="fi-group">
+                            <label class="fi-label"><i class="fas fa-user"></i> Họ và tên</label>
+                            <input type="text" name="FullName" class="fi-input"
+                                   placeholder="Nguyễn Văn A"
+                                   value="@Model?.FullName" />
+                        </div>
+                        <div class="fi-group">
+                            <label class="fi-label"><i class="fas fa-phone"></i> Số điện thoại</label>
+                            <input type="tel" name="Phone" class="fi-input"
+                                   placeholder="0912 345 678"
+                                   value="@Model?.Phone" />
+                        </div>
+                    </div>
+
+                    <div class="form-row2">
+                        <div class="fi-group">
+                            <label class="fi-label"><i class="fas fa-birthday-cake"></i> Ngày sinh</label>
+                            <input type="date" name="BirthDate" class="fi-input"
+                                   value="@(Model?.BirthDate?.ToString("yyyy-MM-dd"))" />
+                        </div>
+                        <div class="fi-group">
+                            <label class="fi-label"><i class="fas fa-city"></i> Thành phố</label>
+                            <select name="City" class="fi-input">
+                                <option value="">-- Chọn thành phố --</option>
+                                @foreach (var city in new[]{"TP. Hồ Chí Minh","Hà Nội","Đà Nẵng","Cần Thơ","Hải Phòng","Bình Dương","Đồng Nai","Khánh Hòa"})
+                                {
+                                    <option value="@city" @@(Model?.City == city ? "selected" : "")>@city</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="fi-group">
+                        <label class="fi-label"><i class="fas fa-map-marker-alt"></i> Địa chỉ mặc định</label>
+                        <input type="text" name="DefaultAddress" class="fi-input"
+                               placeholder="Số nhà, tên đường, phường/xã..."
+                               value="@Model?.DefaultAddress" />
+                    </div>
+
+                    <div style="background:var(--amber-pale);border-radius:10px;padding:.875rem 1rem;font-size:.8rem;color:#6B4C1E;margin-bottom:1rem;display:flex;gap:.5rem;">
+                        <i class="fas fa-info-circle" style="margin-top:.1rem;flex-shrink:0"></i>
+                        <span>Địa chỉ mặc định sẽ được tự động điền vào form đặt hàng.</span>
+                    </div>
+
+                    <button type="submit" class="btn-save">
+                        <i class="fas fa-save"></i> Lưu thông tin
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- RIGHT: Quick cards -->
+        <div class="right-stack">
+
+            <!-- Quick links -->
+            <div class="mini-card">
+                <div class="mini-head">⚡ Truy cập nhanh</div>
+                <div class="mini-body">
+                    <div class="quick-links">
+                        <a asp-area="" asp-controller="Order" asp-action="MyOrders" class="quick-link">
+                            <span class="quick-link-icon">📦</span> Đơn hàng
+                        </a>
+                        <a asp-area="" asp-controller="Wishlist" asp-action="Index" class="quick-link">
+                            <span class="quick-link-icon">❤️</span> Yêu thích
+                        </a>
+                        <a asp-area="" asp-controller="Books" asp-action="Index" class="quick-link">
+                            <span class="quick-link-icon">📚</span> Mua sách
+                        </a>
+                        <a asp-area="Identity" asp-page="/Account/Manage/ChangePassword" class="quick-link">
+                            <span class="quick-link-icon">🔒</span> Đổi mật khẩu
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent orders -->
+            <div class="mini-card">
+                <div class="mini-head">
+                    📦 Đơn hàng gần đây
+                    <a asp-area="" asp-controller="Order" asp-action="MyOrders">Xem tất cả →</a>
+                </div>
+                <div class="mini-body">
+                    @if (!recentOrders.Any())
+                    {
+                        <p style="text-align:center;color:var(--warm-gray);font-size:.82rem;padding:.5rem 0">
+                            Chưa có đơn hàng nào
+                        </p>
+                    }
+                    else
+                    {
+                        @foreach (var o in recentOrders)
+                        {
+                            var (sc, st) = o.Status switch {
+                                BookStoreApp.Models.OrderStatus.Pending   => ("background:#FFF3E0;color:#E65100", "⏳"),
+                                BookStoreApp.Models.OrderStatus.Confirmed => ("background:#E3F2FD;color:#1565C0", "✅"),
+                                BookStoreApp.Models.OrderStatus.Shipped   => ("background:#EDE7F6;color:#4527A0", "🚚"),
+                                BookStoreApp.Models.OrderStatus.Delivered => ("background:#E8F5E9;color:#2E7D32", "🎉"),
+                                BookStoreApp.Models.OrderStatus.Cancelled => ("background:#FFEBEE;color:#B71C1C", "❌"),
+                                _ => ("background:#f5f5f5;color:#666", "?")
+                            };
+                            <div class="order-mini-row">
+                                <div>
+                                    <div class="order-mini-id">#@o.Id</div>
+                                    <div class="order-mini-date">@o.OrderDate.ToString("dd/MM/yyyy")</div>
+                                </div>
+                                <span class="order-mini-badge" style="@sc">@st</span>
+                                <div class="order-mini-amt">@o.TotalAmount.ToString("N0")đ</div>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+
+            <!-- Account security -->
+            <div class="mini-card">
+                <div class="mini-head">🔐 Bảo mật tài khoản</div>
+                <div class="mini-body" style="display:flex;flex-direction:column;gap:.75rem">
+                    <div class="password-row">
+                        <div>
+                            <div style="font-size:.875rem;font-weight:600;color:var(--ink)">Mật khẩu</div>
+                            <div class="password-label">Cập nhật mật khẩu định kỳ</div>
+                        </div>
+                        <a asp-area="Identity" asp-page="/Account/Manage/ChangePassword" class="btn-change-pass">
+                            <i class="fas fa-key"></i> Đổi
+                        </a>
+                    </div>
+                    <div style="height:1px;background:var(--border)"></div>
+                    <div class="password-row">
+                        <div>
+                            <div style="font-size:.875rem;font-weight:600;color:var(--ink)">Email</div>
+                            <div class="password-label">@ViewBag.UserEmail</div>
+                        </div>
+                        <span style="background:#E8F5E9;color:#2E7D32;padding:.2rem .6rem;border-radius:6px;font-size:.72rem;font-weight:700">✅ Đã xác thực</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>

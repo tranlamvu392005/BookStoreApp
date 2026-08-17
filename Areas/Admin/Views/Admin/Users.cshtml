@@ -1,0 +1,90 @@
+﻿@model List<(Microsoft.AspNetCore.Identity.IdentityUser User, IList<string> Roles)>
+@{
+    ViewData["Title"] = "Quản lý người dùng";
+
+}
+
+<div style="margin-bottom:1.5rem">
+    <h2 style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:900;color:var(--ink)">Quản lý người dùng</h2>
+    <p style="color:var(--muted);font-size:.85rem">@Model.Count người dùng đã đăng ký</p>
+</div>
+
+<div class="table-card">
+    <div style="overflow-x:auto">
+        <table>
+            <thead>
+                <tr>
+                    <th>Email</th>
+                    <th>Ngày tạo</th>
+                    <th>Roles</th>
+                    <th>Trạng thái</th>
+                    <th style="width:200px">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var (user, roles) in Model)
+                {
+                    var isAdmin = roles.Contains("Admin");
+                    <tr>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:.75rem">
+                                <div style="width:36px;height:36px;border-radius:50%;background:@(isAdmin ? "var(--amber)" : "#E2E8F0");color:@(isAdmin ? "#fff" : "var(--muted)");display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem;flex-shrink:0">
+                                    @(user.Email?.Substring(0, 1).ToUpper() ?? "U")
+                                </div>
+                                <div>
+                                    <div style="font-weight:600;font-size:.875rem;color:var(--ink)">@user.Email</div>
+                                    <div style="font-size:.72rem;color:var(--muted)">ID: @user.Id.Substring(0, 8)…</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td style="font-size:.8rem;color:var(--muted)">—</td>
+                        <td>
+                            @foreach (var role in roles)
+                            {
+                                var rc = role == "Admin" ? "badge-amber" : "badge-blue";
+                                <span class="badge @rc" style="margin-right:.25rem">@role</span>
+                            }
+                            @if (!roles.Any())
+                            {
+                                <span class="badge badge-gray">Chưa có role</span>
+                            }
+                        </td>
+                        <td>
+                            @if (user.EmailConfirmed)
+                            {
+                                <span class="badge badge-green">✅ Xác nhận</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-amber">⏳ Chưa xác nhận</span>
+                            }
+                        </td>
+                        <td>
+                            <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+                                <!-- Toggle Admin role -->
+                                <form asp-area="Admin" asp-controller="Admin"
+                                      asp-action="ToggleRole" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="userId" value="@user.Id" />
+                                    <input type="hidden" name="role" value="Admin" />
+                                    <button type="submit"
+                                            class="btn btn-sm @(isAdmin ? "btn-danger" : "btn-success")"
+                                            onclick="return confirm('@(isAdmin ? "Xóa quyền Admin của " + user.Email + "?" : "Cấp quyền Admin cho " + user.Email + "?")')">
+                                        @if (isAdmin)
+                                        {
+                                            <text><i class="fas fa-user-minus"></i> Hủy Admin</text>
+                                        }
+                                        else
+                                        {
+                                            <text><i class="fas fa-user-shield"></i> Cấp Admin</text>
+                                        }
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

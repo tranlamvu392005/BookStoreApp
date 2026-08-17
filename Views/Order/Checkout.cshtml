@@ -1,0 +1,415 @@
+﻿@model List<BookStoreApp.Models.CartItem>
+@{
+    ViewData["Title"] = "Đặt hàng";
+    var config = BookStoreApp.Patterns.Singleton.ShopConfiguration.Instance;
+    var total = Model?.Sum(c => c.Subtotal) ?? 0;
+    var shipping = config.CalculateShipping(total);
+    var grandTotal = total + shipping;
+}
+
+<style>
+    .checkout-page {
+        max-width: 1100px;
+        margin: 3rem auto;
+        padding: 0 2rem
+    }
+
+    .checkout-title {
+        font-family: 'Playfair Display',serif;
+        font-size: 2rem;
+        font-weight: 900;
+        color: var(--ink);
+        margin-bottom: 2rem
+    }
+
+    .steps {
+        display: flex;
+        align-items: center;
+        margin-bottom: 2.5rem
+    }
+
+    .step {
+        display: flex;
+        align-items: center;
+        gap: .6rem;
+        flex: 1
+    }
+
+    .step-num {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: .8rem;
+        font-weight: 700;
+        flex-shrink: 0
+    }
+
+    .step-active .step-num {
+        background: var(--amber);
+        color: #fff
+    }
+
+    .step-done .step-num {
+        background: var(--sage);
+        color: #fff
+    }
+
+    .step-inactive .step-num {
+        background: var(--border);
+        color: var(--warm-gray)
+    }
+
+    .step-label {
+        font-size: .82rem;
+        font-weight: 600
+    }
+
+    .step-active .step-label {
+        color: var(--amber)
+    }
+
+    .step-done .step-label {
+        color: var(--sage)
+    }
+
+    .step-inactive .step-label {
+        color: var(--warm-gray)
+    }
+
+    .step-line {
+        flex: 1;
+        height: 2px;
+        background: var(--border);
+        margin: 0 .5rem
+    }
+
+        .step-line.done {
+            background: var(--sage)
+        }
+
+    .checkout-grid {
+        display: grid;
+        grid-template-columns: 1fr 380px;
+        gap: 2rem
+    }
+
+    .form-section {
+        background: #fff;
+        border-radius: 20px;
+        border: 1px solid var(--border);
+        padding: 2rem;
+        margin-bottom: 1.5rem
+    }
+
+    .form-section-title {
+        font-family: 'Playfair Display',serif;
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--ink);
+        margin-bottom: 1.5rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: .6rem
+    }
+
+        .form-section-title i {
+            color: var(--amber)
+        }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem
+    }
+
+    .os-card {
+        background: #fff;
+        border-radius: 20px;
+        border: 1px solid var(--border);
+        overflow: hidden;
+        position: sticky;
+        top: 90px
+    }
+
+    .os-head {
+        padding: 1.25rem 1.5rem;
+        background: var(--ink);
+        color: #fff;
+        font-weight: 700;
+        font-size: .875rem;
+        text-transform: uppercase;
+        letter-spacing: .04em
+    }
+
+    .os-body {
+        padding: 1.5rem
+    }
+
+    .os-item {
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        padding: .7rem 0;
+        border-bottom: 1px solid var(--border)
+    }
+
+        .os-item:last-of-type {
+            border-bottom: none
+        }
+
+    .os-thumb {
+        width: 44px;
+        height: 56px;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        flex-shrink: 0
+    }
+
+    .os-item-title {
+        font-size: .845rem;
+        font-weight: 600;
+        color: var(--ink)
+    }
+
+    .os-item-price {
+        font-weight: 700;
+        color: var(--amber);
+        font-size: .875rem;
+        margin-left: auto
+    }
+
+    .os-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: .875rem;
+        color: var(--warm-gray);
+        padding: .3rem 0
+    }
+
+    .os-total {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--ink);
+        padding-top: .75rem;
+        border-top: 2px solid var(--border);
+        margin-top: .5rem;
+        display: flex;
+        justify-content: space-between
+    }
+
+    .os-total-price {
+        font-family: 'Playfair Display',serif;
+        font-size: 1.4rem;
+        font-weight: 900;
+        color: var(--amber)
+    }
+
+    .payment-option {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem;
+        border: 1.5px solid var(--border);
+        border-radius: 12px;
+        cursor: pointer;
+        transition: all .2s;
+        margin-bottom: .75rem
+    }
+
+        .payment-option:has(input:checked) {
+            border-color: var(--amber);
+            background: var(--amber-pale)
+        }
+
+        .payment-option:last-child {
+            margin-bottom: 0
+        }
+
+    @@media(max-width:1024px) {
+        .checkout-grid {
+            grid-template-columns: 1fr
+        }
+
+        .os-card {
+            position: static
+        }
+
+        .form-row {
+            grid-template-columns: 1fr
+        }
+    }
+</style>
+
+<div class="checkout-page">
+    <h1 class="checkout-title">🛍️ Đặt hàng</h1>
+
+    <!-- Steps -->
+    <div class="steps">
+        <div class="step step-done">
+            <div class="step-num"><i class="fas fa-check"></i></div>
+            <div class="step-label">Giỏ hàng</div>
+        </div>
+        <div class="step-line done"></div>
+        <div class="step step-active">
+            <div class="step-num">2</div>
+            <div class="step-label">Thông tin giao hàng</div>
+        </div>
+        <div class="step-line"></div>
+        <div class="step step-inactive">
+            <div class="step-num">3</div>
+            <div class="step-label">Xác nhận</div>
+        </div>
+    </div>
+
+    <!-- asp-area="" bắt buộc cho form PlaceOrder -->
+    <form asp-area="" asp-controller="Order" asp-action="PlaceOrder" method="post">
+        @Html.AntiForgeryToken()
+        <div class="checkout-grid">
+            <!-- LEFT: Form -->
+            <div>
+                <!-- Địa chỉ giao hàng -->
+                <div class="form-section">
+                    <div class="form-section-title">
+                        <i class="fas fa-map-marker-alt"></i> Thông tin giao hàng
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Họ và tên *</label>
+                            <input type="text" name="receiverName" class="form-control"
+                                   placeholder="Nguyễn Văn A" required />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Số điện thoại *</label>
+                            <input type="tel" name="phone" class="form-control"
+                                   placeholder="0912 345 678" required />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" class="form-control"
+                               value="@User.Identity?.Name" />
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Tỉnh/Thành phố *</label>
+                            <select name="city" class="form-control" required>
+                                <option value="">-- Chọn tỉnh thành --</option>
+                                <option>TP. Hồ Chí Minh</option>
+                                <option>Hà Nội</option>
+                                <option>Đà Nẵng</option>
+                                <option>Cần Thơ</option>
+                                <option>Hải Phòng</option>
+                                <option>Bình Dương</option>
+                                <option>Đồng Nai</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Quận/Huyện *</label>
+                            <input type="text" name="district" class="form-control"
+                                   placeholder="Quận 1" required />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Địa chỉ cụ thể *</label>
+                        <input type="text" name="shippingAddress" class="form-control"
+                               placeholder="Số nhà, tên đường, phường..." required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Ghi chú cho shipper</label>
+                        <textarea name="note" class="form-control" rows="2"
+                                  placeholder="Gọi trước khi giao, để hàng ở bảo vệ..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Phương thức thanh toán -->
+                <div class="form-section">
+                    <div class="form-section-title">
+                        <i class="fas fa-credit-card"></i> Phương thức thanh toán
+                    </div>
+                    <label class="payment-option">
+                        <input type="radio" name="payment" value="cod" checked
+                               style="accent-color:var(--amber)" />
+                        <span style="font-size:1.5rem">💵</span>
+                        <div>
+                            <div style="font-weight:600;font-size:.9rem">Thanh toán khi nhận hàng (COD)</div>
+                            <div style="font-size:.75rem;color:var(--warm-gray)">Trả tiền mặt khi nhận hàng</div>
+                        </div>
+                    </label>
+                    <label class="payment-option">
+                        <input type="radio" name="payment" value="banking"
+                               style="accent-color:var(--amber)" />
+                        <span style="font-size:1.5rem">🏦</span>
+                        <div>
+                            <div style="font-weight:600;font-size:.9rem">Chuyển khoản ngân hàng</div>
+                            <div style="font-size:.75rem;color:var(--warm-gray)">Chuyển khoản trước khi giao</div>
+                        </div>
+                    </label>
+                    <label class="payment-option">
+                        <input type="radio" name="payment" value="momo"
+                               style="accent-color:var(--amber)" />
+                        <span style="font-size:1.5rem">📱</span>
+                        <div>
+                            <div style="font-weight:600;font-size:.9rem">Ví MoMo / ZaloPay</div>
+                            <div style="font-size:.75rem;color:var(--warm-gray)">Thanh toán qua ví điện tử</div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- RIGHT: Order summary -->
+            <div class="os-card">
+                <div class="os-head">📦 Đơn hàng của bạn</div>
+                <div class="os-body">
+                    @{
+                        var bgColors = new[] { "#FFF3E0", "#E8F5E9", "#EDE7F6", "#E3F2FD", "#FCE4EC", "#F3E5F5" };
+                        var emojis = new[] { "📘", "📗", "📕", "📙", "📓", "📒" };
+                        int i2 = 0;
+                    }
+                    @foreach (var item in Model!)
+                    {
+                        var ci = i2 % 6;
+                        <div class="os-item">
+                            <div class="os-thumb" style="background:@bgColors[ci]">@emojis[ci]</div>
+                            <div>
+                                <div class="os-item-title">@item.Title</div>
+                                <div style="font-size:.72rem;color:var(--warm-gray)">x@item.Quantity</div>
+                            </div>
+                            <div class="os-item-price">@item.Subtotal.ToString("N0")đ</div>
+                        </div>
+                        i2++;
+                    }
+                    <div style="margin-top:.75rem">
+                        <div class="os-row">
+                            <span>Tạm tính</span><span>@total.ToString("N0")đ</span>
+                        </div>
+                        <div class="os-row">
+                            <span>Phí ship</span>
+                            <span>@(shipping == 0 ? "Miễn phí 🎉" : shipping.ToString("N0") + "đ")</span>
+                        </div>
+                        <div class="os-total">
+                            <span>Tổng cộng</span>
+                            <span class="os-total-price">@grandTotal.ToString("N0")đ</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary"
+                            style="width:100%;justify-content:center;margin-top:1.5rem;padding:1rem;font-size:1rem">
+                        <i class="fas fa-check-circle"></i> Xác nhận đặt hàng
+                    </button>
+                    <p style="text-align:center;font-size:.72rem;color:var(--warm-gray);margin-top:.6rem">
+                        <i class="fas fa-lock" style="color:var(--sage)"></i>
+                        Thông tin được bảo mật tuyệt đối
+                    </p>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>

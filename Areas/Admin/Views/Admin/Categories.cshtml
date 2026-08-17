@@ -1,0 +1,79 @@
+﻿@model IEnumerable<BookStoreApp.Models.Category>
+@{
+    ViewData["Title"] = "Quản lý danh mục";
+
+}
+
+<div style="display:grid;grid-template-columns:1fr 320px;gap:1.5rem;align-items:start">
+    <!-- Danh sách danh mục -->
+    <div class="table-card">
+        <div style="padding:1.1rem 1.5rem;border-bottom:1px solid var(--border);font-weight:700;font-size:.9rem;color:var(--ink)">
+            🏷️ Danh sách danh mục
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Tên danh mục</th>
+                    <th>Mô tả</th>
+                    <th>Số sách</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model?.Any() == true)
+                {
+                    @foreach (var cat in Model)
+                    {
+                        <tr>
+                            <td style="color:var(--muted);font-size:.8rem">#@cat.Id</td>
+                            <td><strong>@cat.Name</strong></td>
+                            <td style="color:var(--muted);font-size:.82rem">@(cat.Description ?? "—")</td>
+                            <td>
+                                <span class="badge badge-blue">@(cat.Books?.Count ?? 0) cuốn</span>
+                            </td>
+                            <td>
+                                <form asp-area="Admin" asp-controller="Admin" asp-action="DeleteCategory"
+                                      method="post" style="display:inline"
+                                      onsubmit="return confirm('Xóa danh mục \'@cat.Name\'? Các sách thuộc danh mục này sẽ không có danh mục!')">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@cat.Id" />
+                                    <button type="submit" class="btn btn-sm btn-danger">
+                                        <i class="fas fa-trash"></i> Xóa
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--muted)">Chưa có danh mục nào</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Form thêm danh mục -->
+    <div style="background:#fff;border-radius:16px;border:1px solid var(--border);overflow:hidden;position:sticky;top:80px">
+        <div style="padding:1.1rem 1.5rem;border-bottom:1px solid var(--border);font-weight:700;font-size:.9rem;color:var(--ink);display:flex;align-items:center;gap:.5rem">
+            <i class="fas fa-plus-circle" style="color:var(--amber)"></i> Thêm danh mục mới
+        </div>
+        <div style="padding:1.5rem">
+            <form asp-area="Admin" asp-controller="Admin" asp-action="AddCategory" method="post">
+                @Html.AntiForgeryToken()
+                <div class="form-group">
+                    <label class="form-label">Tên danh mục *</label>
+                    <input type="text" name="name" class="form-control" placeholder="VD: Tiểu thuyết" required />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Mô tả</label>
+                    <textarea name="description" class="form-control" rows="3" placeholder="Mô tả danh mục..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">
+                    <i class="fas fa-plus"></i> Thêm danh mục
+                </button>
+            </form>
+        </div>
+    </div>
+</div>

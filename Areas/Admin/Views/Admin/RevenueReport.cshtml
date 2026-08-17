@@ -1,0 +1,208 @@
+﻿@{
+    ViewData["Title"] = "Báo cáo doanh thu";
+
+    var chartLabels = ViewBag.ChartLabels as List<string> ?? new List<string>();
+    var chartValues = ViewBag.ChartValues as List<double> ?? new List<double>();
+    var maxVal = chartValues.Any() ? chartValues.Max() : 1.0;
+}
+
+<style>
+    .report-header {
+        background: linear-gradient(135deg,var(--ink) 0%,#1E293B 100%);
+        border-radius: 20px;
+        padding: 2.5rem;
+        color: #fff;
+        margin-bottom: 2rem;
+        position: relative;
+        overflow: hidden
+    }
+
+        .report-header::after {
+            content: '📊';
+            position: absolute;
+            right: 2rem;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 8rem;
+            opacity: .06
+        }
+
+    .report-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem
+    }
+
+    .report-section {
+        background: #fff;
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        overflow: hidden
+    }
+
+    .rs-head {
+        padding: 1.1rem 1.5rem;
+        border-bottom: 1px solid var(--border);
+        font-weight: 700;
+        font-size: .9rem;
+        color: var(--ink);
+        display: flex;
+        align-items: center;
+        gap: .5rem
+    }
+
+        .rs-head i {
+            color: var(--amber)
+        }
+
+    .report-pre {
+        font-family: 'Courier New',monospace;
+        font-size: .78rem;
+        background: #0F172A;
+        color: #7DD3FC;
+        padding: 1.5rem;
+        border-radius: 10px;
+        white-space: pre-wrap;
+        line-height: 1.7;
+        overflow-x: auto
+    }
+
+    .bar-chart {
+        display: flex;
+        flex-direction: column;
+        gap: .75rem
+    }
+
+    .bar-item {
+        display: flex;
+        align-items: center;
+        gap: .75rem
+    }
+
+    .bar-label {
+        width: 110px;
+        font-size: .78rem;
+        color: var(--text);
+        flex-shrink: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap
+    }
+
+    .bar-track {
+        flex: 1;
+        height: 28px;
+        background: #F1F5F9;
+        border-radius: 8px;
+        overflow: hidden
+    }
+
+    .bar-fill {
+        height: 100%;
+        border-radius: 8px;
+        background: linear-gradient(90deg,var(--amber),#fbbf24);
+        display: flex;
+        align-items: center;
+        padding: 0 .75rem;
+        font-size: .72rem;
+        font-weight: 700;
+        color: #fff;
+        min-width: 50px;
+        transition: width .8s ease
+    }
+</style>
+
+<div class="report-header">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem">
+        <div>
+            <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.4);margin-bottom:.5rem">
+                📝 Template Method Pattern
+            </div>
+            <h2 style="font-family:'Playfair Display',serif;font-size:1.75rem;font-weight:900;color:#fff;margin-bottom:.4rem">Báo cáo doanh thu</h2>
+            <p style="color:rgba(255,255,255,.5);font-size:.875rem">Tổng hợp từ DB — @DateTime.Now.ToString("MMMM yyyy")</p>
+        </div>
+        <button class="btn btn-primary" onclick="window.print()">
+            <i class="fas fa-print"></i> In báo cáo
+        </button>
+    </div>
+    <div style="display:flex;gap:3rem;margin-top:2rem;padding-top:1.5rem;border-top:1px solid rgba(255,255,255,.1)">
+        <div>
+            <div style="font-size:.72rem;color:rgba(255,255,255,.4)">Tổng doanh thu</div>
+            <div style="font-family:'Playfair Display',serif;font-size:1.75rem;font-weight:900;color:var(--amber)">
+                @(((decimal)(ViewBag.TotalRevenue ?? 0m)).ToString("N0"))đ
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="report-grid">
+    <!-- Template Method output doanh thu -->
+    <div class="report-section">
+        <div class="rs-head"><i class="fas fa-file-code"></i> Báo cáo Doanh thu (Template Method)</div>
+        <div style="padding:1.5rem">
+            <pre class="report-pre">@(ViewBag.RevenueReportContent ?? "Chưa có dữ liệu")</pre>
+        </div>
+    </div>
+
+    <!-- Biểu đồ doanh thu thật -->
+    <div class="report-section">
+        <div class="rs-head"><i class="fas fa-chart-bar"></i> Biểu đồ doanh thu</div>
+        <div style="padding:1.5rem">
+            @if (chartLabels.Any())
+            {
+                <div class="bar-chart">
+                    @for (int i = 0; i < chartLabels.Count; i++)
+                    {
+                        var pct = maxVal > 0 ? (int)(chartValues[i] / maxVal * 100) : 0;
+                        <div class="bar-item">
+                            <div class="bar-label" title="@chartLabels[i]">@chartLabels[i]</div>
+                            <div class="bar-track">
+                                <div class="bar-fill" style="width:@pct%">
+                                    @((chartValues[i] / 1000).ToString("N0"))k
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <p style="text-align:center;color:var(--muted);padding:2rem">Chưa có dữ liệu bán hàng</p>
+            }
+        </div>
+    </div>
+
+    <!-- Template Method output tồn kho -->
+    <div class="report-section">
+        <div class="rs-head"><i class="fas fa-boxes"></i> Báo cáo Tồn kho (Template Method)</div>
+        <div style="padding:1.5rem">
+            <pre class="report-pre">@(ViewBag.InventoryReportContent ?? "Chưa có dữ liệu")</pre>
+        </div>
+    </div>
+
+    <!-- Giải thích pattern -->
+    <div class="report-section">
+        <div class="rs-head"><i class="fas fa-info-circle"></i> Template Method — Giải thích</div>
+        <div style="padding:1.5rem">
+            <div style="background:#F8FAFC;border-radius:10px;padding:1rem;margin-bottom:1rem;font-size:.8rem;color:var(--text);line-height:1.75">
+                <strong style="color:var(--ink)">📐 Cấu trúc:</strong><br>
+                Class <code style="background:#E2E8F0;padding:.1rem .3rem;border-radius:4px">ReportGenerator</code> (abstract) định nghĩa <strong>Template Method</strong>:<br><br>
+                <code style="background:#E2E8F0;padding:.1rem .3rem;border-radius:4px">GenerateReport()</code> → bộ khung cố định:<br>
+                ① <code>GenerateHeader()</code> — tiêu đề chung<br>
+                ② <code>GenerateBody()</code> — <em style="color:var(--amber)">abstract, subclass tự impl</em><br>
+                ③ <code>GenerateFooter()</code> — chân trang chung
+            </div>
+            <div style="display:flex;flex-direction:column;gap:.5rem">
+                <div style="background:#ECFDF5;border-radius:8px;padding:.75rem;font-size:.78rem;color:#065F46">
+                    <strong>📊 RevenueReport</strong> → override <code>GenerateBody()</code> hiển thị doanh thu theo sách
+                </div>
+                <div style="background:#EFF6FF;border-radius:8px;padding:.75rem;font-size:.78rem;color:#1E40AF">
+                    <strong>📦 InventoryReport</strong> → override <code>GenerateBody()</code> hiển thị tồn kho + cảnh báo
+                </div>
+            </div>
+            <div style="margin-top:1rem;padding:1rem;background:#FFFBEB;border-radius:8px;border:1px solid #FDE68A;font-size:.78rem;color:#92400E">
+                <strong>💡 Lợi ích:</strong> Tái sử dụng code Header/Footer. Chỉ thay đổi Body theo nhu cầu mà không ảnh hưởng cấu trúc chung.
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,941 @@
+﻿@model IEnumerable<BookStoreApp.Models.Book>
+@{
+    ViewData["Title"] = "Tất cả sách";
+    var categories = ViewBag.Categories as IEnumerable<BookStoreApp.Models.Category> ?? new List<BookStoreApp.Models.Category>();
+    var displayBooks = ViewBag.DisplayBooks as IEnumerable<dynamic>;
+    var ratingsDict = ViewBag.RatingsDict as Dictionary<int, double> ?? new Dictionary<int, double>();
+    var soldDict = ViewBag.SoldDict as Dictionary<int, int> ?? new Dictionary<int, int>();
+    var wishlistIds = ViewBag.WishlistIds as HashSet<int> ?? new HashSet<int>();
+    int gMin = ViewBag.GlobalMinPrice ?? 0;
+    int gMax = ViewBag.GlobalMaxPrice ?? 1000000;
+}
+
+<style>
+
+    .suggestions-box {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        width: 100%;
+        background: #fff;
+        border-radius: 10px;
+        box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+        z-index: 999;
+        display: none;
+    }
+
+    .suggestion-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px;
+        cursor: pointer;
+    }
+
+        .suggestion-item:hover {
+            background: #f5f5f5;
+        }
+
+        .suggestion-item img {
+            width: 35px;
+            height: 45px;
+            object-fit: cover;
+        }
+    .page-header {
+        background: var(--ink);
+        padding: 2.5rem 0;
+        position: relative;
+        overflow: hidden;
+    }
+
+        .page-header::after {
+            content: '📚';
+            position: absolute;
+            right: 5%;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 9rem;
+            opacity: .05;
+        }
+
+    .page-header-inner {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 0 2rem;
+    }
+
+    .breadcrumb {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        list-style: none;
+        font-size: .8rem;
+        color: rgba(255,255,255,.5);
+        margin-bottom: .75rem;
+        flex-wrap: wrap;
+    }
+
+        .breadcrumb a {
+            color: rgba(255,255,255,.5);
+            text-decoration: none;
+        }
+
+            .breadcrumb a:hover {
+                color: var(--amber-light);
+            }
+
+    .page-title {
+        font-family: 'Playfair Display',serif;
+        font-size: 2.2rem;
+        font-weight: 900;
+        color: #fff;
+    }
+
+    .shop-layout {
+        max-width: 1280px;
+        margin: 2rem auto;
+        padding: 0 2rem;
+        display: grid;
+        grid-template-columns: 260px 1fr;
+        gap: 2rem;
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+        position: sticky;
+        top: 80px;
+        align-self: start;
+    }
+
+    .filter-card {
+        background: #fff;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        padding: 1.25rem;
+        margin-bottom: 1rem;
+    }
+
+    .filter-title {
+        font-weight: 700;
+        font-size: .8rem;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+        color: var(--ink);
+        margin-bottom: .875rem;
+        padding-bottom: .625rem;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: .4rem;
+    }
+
+        .filter-title i {
+            color: var(--amber);
+        }
+
+    .cat-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: .2rem;
+    }
+
+    .cat-item a {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: .5rem .75rem;
+        border-radius: 8px;
+        color: var(--ink);
+        text-decoration: none;
+        font-size: .855rem;
+        transition: all .2s;
+    }
+
+        .cat-item a:hover, .cat-item a.active {
+            background: var(--amber-pale);
+            color: var(--amber);
+            font-weight: 600;
+        }
+
+    /* Price range slider */
+    .price-slider-wrap {
+        margin-top: .5rem;
+    }
+
+    .price-range {
+        display: flex;
+        gap: .5rem;
+        align-items: center;
+        margin-bottom: .5rem;
+    }
+
+    .price-input {
+        width: 100%;
+        padding: .45rem .7rem;
+        border: 1.5px solid var(--border);
+        border-radius: 8px;
+        font-size: .8rem;
+        font-family: inherit;
+        color: var(--ink);
+    }
+
+        .price-input:focus {
+            outline: none;
+            border-color: var(--amber);
+        }
+
+    .price-sep {
+        color: var(--warm-gray);
+        font-size: .8rem;
+        flex-shrink: 0;
+    }
+
+    /* Rating filter */
+    .rating-options {
+        display: flex;
+        flex-direction: column;
+        gap: .35rem;
+    }
+
+    .rating-opt {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        cursor: pointer;
+        padding: .4rem .5rem;
+        border-radius: 8px;
+        transition: background .2s;
+        font-size: .855rem;
+    }
+
+        .rating-opt:hover {
+            background: var(--amber-pale);
+        }
+
+        .rating-opt input {
+            accent-color: var(--amber);
+        }
+
+    .stars-mini {
+        display: flex;
+        gap: 1px;
+    }
+
+    .sm-star {
+        color: #FBBF24;
+        font-size: .8rem;
+    }
+
+    .sm-star-e {
+        color: #E5E7EB;
+        font-size: .8rem;
+    }
+
+    /* Sort tabs */
+    .sort-tabs {
+        display: flex;
+        gap: .4rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.25rem;
+    }
+
+    .sort-tab {
+        padding: .4rem .875rem;
+        border-radius: 100px;
+        border: 1.5px solid var(--border);
+        background: #fff;
+        font-size: .78rem;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        color: var(--text);
+        transition: all .2s;
+    }
+
+        .sort-tab:hover, .sort-tab.active {
+            border-color: var(--amber);
+            background: var(--amber-pale);
+            color: var(--amber);
+        }
+
+    /* Books grid */
+    .books-grid {
+        display: grid;
+        grid-template-columns: repeat(3,1fr);
+        gap: 1.1rem;
+    }
+
+    .book-card {
+        background: #fff;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        overflow: hidden;
+        transition: all .25s;
+        cursor: pointer;
+    }
+
+        .book-card:hover {
+            box-shadow: 0 10px 32px rgba(0,0,0,.09);
+            transform: translateY(-3px);
+        }
+
+    .book-cover {
+        height: 190px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 3.2rem;
+        position: relative;
+    }
+
+        .book-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .book-badges {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+
+    .b-badge {
+        padding: .18rem .48rem;
+        border-radius: 5px;
+        font-size: .67rem;
+        font-weight: 700;
+    }
+
+    .badge-hot {
+        background: var(--rust);
+        color: #fff;
+    }
+
+    .badge-new {
+        background: var(--sage);
+        color: #fff;
+    }
+
+    .badge-best {
+        background: #7C3AED;
+        color: #fff;
+    }
+
+    .book-info {
+        padding: 1rem;
+    }
+
+    .book-cat {
+        font-size: .68rem;
+        font-weight: 600;
+        color: var(--amber);
+        text-transform: uppercase;
+        letter-spacing: .05em;
+        margin-bottom: .25rem;
+    }
+
+    .book-title {
+        font-family: 'Playfair Display',serif;
+        font-size: .9rem;
+        font-weight: 700;
+        line-height: 1.3;
+        margin-bottom: .2rem;
+        color: var(--ink);
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .book-author {
+        font-size: .72rem;
+        color: var(--warm-gray);
+        margin-bottom: .5rem;
+    }
+
+    .book-rating {
+        display: flex;
+        align-items: center;
+        gap: .3rem;
+        margin-bottom: .6rem;
+    }
+
+    .book-rating-stars {
+        display: flex;
+        gap: 1px;
+    }
+
+    .b-star {
+        color: #FBBF24;
+        font-size: .72rem;
+    }
+
+    .b-star-e {
+        color: #E5E7EB;
+        font-size: .72rem;
+    }
+
+    .book-rating-cnt {
+        font-size: .68rem;
+        color: var(--warm-gray);
+    }
+
+    .book-sold {
+        font-size: .68rem;
+        color: var(--warm-gray);
+    }
+
+    .book-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .book-price {
+        font-family: 'Playfair Display',serif;
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--amber);
+    }
+
+    .book-actions {
+        display: flex;
+        gap: .35rem;
+    }
+
+    .act-btn {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        cursor: pointer;
+        transition: all .2s;
+        font-size: .78rem;
+        text-decoration: none;
+    }
+
+    .act-cart {
+        background: var(--amber-pale);
+        color: var(--amber);
+    }
+
+        .act-cart:hover {
+            background: var(--amber);
+            color: #fff;
+            transform: scale(1.1);
+        }
+
+    .act-wish {
+        background: #FEF2F2;
+        color: var(--rust);
+    }
+
+        .act-wish:hover {
+            background: var(--rust);
+            color: #fff;
+            transform: scale(1.1);
+        }
+
+        .act-wish.active {
+            background: var(--rust);
+            color: #fff;
+        }
+
+    .act-view {
+        background: #f5f5f5;
+        color: var(--ink);
+    }
+
+        .act-view:hover {
+            background: var(--ink);
+            color: #fff;
+        }
+
+    .toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+        flex-wrap: wrap;
+        gap: .75rem;
+    }
+
+    .result-count {
+        color: var(--warm-gray);
+        font-size: .855rem;
+    }
+
+        .result-count strong {
+            color: var(--ink);
+        }
+
+    .search-bar {
+        display: flex;
+        margin-bottom: 1rem;
+    }
+
+    .search-input {
+        flex: 1;
+        padding: .65rem 1rem;
+        border: 1.5px solid var(--border);
+        border-right: none;
+        border-radius: 10px 0 0 10px;
+        font-size: .875rem;
+        font-family: inherit;
+        color: var(--ink);
+    }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--amber);
+        }
+
+    .search-btn {
+        padding: .65rem 1.1rem;
+        background: var(--amber);
+        color: #fff;
+        border: none;
+        border-radius: 0 10px 10px 0;
+        cursor: pointer;
+        transition: background .2s;
+    }
+
+        .search-btn:hover {
+            background: var(--amber-light);
+        }
+
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: var(--warm-gray);
+    }
+
+    .btn-reset-filter {
+        display: inline-flex;
+        align-items: center;
+        gap: .35rem;
+        padding: .45rem .9rem;
+        border-radius: 8px;
+        background: var(--amber-pale);
+        color: var(--amber);
+        border: 1px solid rgba(212,130,42,.25);
+        font-size: .78rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all .2s;
+    }
+
+        .btn-reset-filter:hover {
+            background: var(--amber);
+            color: #fff;
+        }
+
+    @@media(max-width:1024px) {
+        .shop-layout {
+            grid-template-columns: 1fr
+        }
+
+        .sidebar {
+            position: static
+        }
+
+        .books-grid {
+            grid-template-columns: repeat(2,1fr)
+        }
+    }
+
+    @@media(max-width:600px) {
+        .books-grid {
+            grid-template-columns: 1fr
+        }
+    }
+</style>
+
+<div class="page-header">
+    <div class="page-header-inner">
+        <ul class="breadcrumb">
+            <li><a asp-area="" asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+            <li>/</li>
+            <li>Sách</li>
+        </ul>
+        <h1 class="page-title">
+            @if (!string.IsNullOrEmpty(ViewBag.Search?.ToString()))
+            {
+                <text>Kết quả: "@ViewBag.Search"</text>
+            }
+            else
+            {
+                <text>Kho sách của chúng tôi</text>
+            }
+        </h1>
+    </div>
+</div>
+
+<div class="shop-layout">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <!-- Tìm kiếm -->
+        <div class="filter-card">
+            <div class="filter-title"><i class="fas fa-search"></i> Tìm kiếm</div>
+            <form asp-area="" asp-controller="Books" asp-action="Index" method="get" id="searchForm">
+                <input type="hidden" name="categoryId" value="@ViewBag.CategoryId" />
+                <input type="hidden" name="sort" value="@ViewBag.Sort" />
+                <input type="hidden" name="minRating" value="@ViewBag.MinRating" />
+                <input type="hidden" id="hidMinPrice" name="minPrice" value="@ViewBag.MinPrice" />
+                <input type="hidden" id="hidMaxPrice" name="maxPrice" value="@ViewBag.MaxPrice" />
+                <div class="search-bar" style="position:relative;">
+
+                    <input type="text" id="searchInput" name="search" class="search-input"
+                           placeholder="Tên sách, tác giả..." value="@ViewBag.Search" autocomplete="off" />
+
+                    <button type="submit" class="search-btn">
+                        <i class="fas fa-search"></i>
+                    </button>
+
+                    <!-- BOX GỢI Ý -->
+                    <div id="suggestions" class="suggestions-box"></div>
+
+                </div>
+            </form>
+        </div>
+
+        <!-- Danh mục -->
+        <div class="filter-card">
+            <div class="filter-title"><i class="fas fa-tag"></i> Danh mục</div>
+            <ul class="cat-list">
+                <li class="cat-item">
+                    <a asp-area="" asp-controller="Books" asp-action="Index"
+                       asp-route-search="@ViewBag.Search" asp-route-sort="@ViewBag.Sort"
+                       asp-route-minRating="@ViewBag.MinRating" asp-route-minPrice="@ViewBag.MinPrice" asp-route-maxPrice="@ViewBag.MaxPrice"
+                       class="@(ViewBag.CategoryId == null ? "active" : "")">
+                        🌟 Tất cả
+                        <span style="background:var(--border);color:var(--warm-gray);border-radius:100px;padding:.1rem .55rem;font-size:.7rem">@Model?.Count()</span>
+                    </a>
+                </li>
+                @foreach (var cat in categories)
+                {
+                    var icon = cat.Name switch
+                    {
+                        "Văn học" => "📖",
+                        "Kỹ năng sống" => "🧠",
+                        "Công nghệ" => "💻",
+                        "Truyện Tranh" => "📘",
+                        _ => "📚"
+                    };
+
+                    var count = ((IEnumerable<dynamic>)ViewBag.CategoryCounts)
+                    .FirstOrDefault(x => x.CategoryId == cat.Id)?.Count ?? 0;
+
+                    <li class="cat-item">
+                        <a asp-area="" asp-controller="Books" asp-action="Index"
+                           asp-route-categoryId="@cat.Id"
+                           asp-route-search="@ViewBag.Search"
+                           asp-route-sort="@ViewBag.Sort"
+                           asp-route-minRating="@ViewBag.MinRating"
+                           asp-route-minPrice="@ViewBag.MinPrice"
+                           asp-route-maxPrice="@ViewBag.MaxPrice"
+                           class="@(ViewBag.CategoryId?.ToString() == cat.Id.ToString() ? "active" : "")">
+
+                            @icon @cat.Name
+
+                            <span style="background:var(--border);color:var(--warm-gray);border-radius:100px;padding:.1rem .55rem;font-size:.7rem">
+                                @count
+                            </span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </div>
+
+        <!-- Khoảng giá -->
+        <div class="filter-card">
+            <div class="filter-title"><i class="fas fa-tag"></i> Khoảng giá</div>
+            <div class="price-slider-wrap">
+                <div class="price-range">
+                    <input type="number" id="minPriceInput" class="price-input"
+                           placeholder="Từ" value="@ViewBag.MinPrice" min="@gMin" max="@gMax" step="10000" />
+                    <span class="price-sep">—</span>
+                    <input type="number" id="maxPriceInput" class="price-input"
+                           placeholder="Đến" value="@ViewBag.MaxPrice" min="@gMin" max="@gMax" step="10000" />
+                </div>
+                <button onclick="applyPriceFilter()" class="btn btn-outline btn-sm" style="width:100%;justify-content:center">
+                    <i class="fas fa-check"></i> Áp dụng
+                </button>
+                @if (ViewBag.MinPrice != null || ViewBag.MaxPrice != null)
+                {
+                    <a asp-area="" asp-controller="Books" asp-action="Index"
+                       asp-route-categoryId="@ViewBag.CategoryId" asp-route-search="@ViewBag.Search"
+                       asp-route-sort="@ViewBag.Sort" asp-route-minRating="@ViewBag.MinRating"
+                       class="btn-reset-filter" style="margin-top:.5rem;width:100%;justify-content:center">
+                        <i class="fas fa-times"></i> Xóa lọc giá
+                    </a>
+                }
+            </div>
+        </div>
+
+        <!-- Lọc theo sao -->
+        <div class="filter-card">
+            <div class="filter-title"><i class="fas fa-star"></i> Đánh giá</div>
+            <div class="rating-options">
+                <a asp-area="" asp-controller="Books" asp-action="Index"
+                   asp-route-categoryId="@ViewBag.CategoryId" asp-route-search="@ViewBag.Search"
+                   asp-route-sort="@ViewBag.Sort" asp-route-minPrice="@ViewBag.MinPrice" asp-route-maxPrice="@ViewBag.MaxPrice"
+                   class="rating-opt @(ViewBag.MinRating == null ? "active" : "")"
+                   style="@(ViewBag.MinRating == null ? "background:var(--amber-pale);" : "")">
+                    <span style="font-size:.78rem;color:var(--warm-gray)">Tất cả đánh giá</span>
+                </a>
+                @foreach (var star in new[] { 5, 4, 3 })
+                {
+                    <a asp-area="" asp-controller="Books" asp-action="Index"
+                       asp-route-categoryId="@ViewBag.CategoryId" asp-route-search="@ViewBag.Search"
+                       asp-route-sort="@ViewBag.Sort" asp-route-minRating="@star"
+                       asp-route-minPrice="@ViewBag.MinPrice" asp-route-maxPrice="@ViewBag.MaxPrice"
+                       class="rating-opt @(ViewBag.MinRating?.ToString() == star.ToString() ? "active" : "")"
+                       style="@(ViewBag.MinRating?.ToString() == star.ToString() ? "background:var(--amber-pale);" : "")">
+                        <div class="stars-mini">
+                            @for (int s = 1; s <= 5; s++)
+                            {
+                                <i class="@(s<=star?"fas":"far") fa-star @(s<=star?"sm-star":"sm-star-e")"></i>
+                            }
+                        </div>
+                        <span style="font-size:.78rem">từ @star sao trở lên</span>
+                    </a>
+                }
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div>
+        <!-- Sort tabs -->
+        <div class="sort-tabs">
+            @foreach (var (label, val) in new[]{
+            ("🔥 Mặc định",""),("💰 Giá tăng","price_asc"),
+            ("💸 Giá giảm","price_desc"),("📈 Bán chạy","bestseller"),
+            ("⭐ Đánh giá cao","rating"),("🆕 Mới nhất","newest")})
+            {
+                <a asp-area="" asp-controller="Books" asp-action="Index"
+                   asp-route-sort="@val" asp-route-search="@ViewBag.Search"
+                   asp-route-categoryId="@ViewBag.CategoryId"
+                   asp-route-minRating="@ViewBag.MinRating"
+                   asp-route-minPrice="@ViewBag.MinPrice" asp-route-maxPrice="@ViewBag.MaxPrice"
+                   class="sort-tab @(ViewBag.Sort?.ToString() == val || (string.IsNullOrEmpty(val) && ViewBag.Sort == null) ? "active" : "")">
+                    @label
+                </a>
+            }
+        </div>
+
+        <div class="toolbar">
+            <div class="result-count">
+                Tìm thấy <strong>@(Model?.Count() ?? 0)</strong> cuốn sách
+                @if (ViewBag.MinRating != null)
+                {
+                    <text> · ⭐≥@ViewBag.MinRating</text>
+                }
+                @if (ViewBag.MinPrice != null || ViewBag.MaxPrice != null)
+                {
+                    <text> · 💰@(ViewBag.MinPrice?.ToString("N0") ?? "0")đ — @(ViewBag.MaxPrice?.ToString("N0") ?? "∞")đ</text>
+                }
+            </div>
+        </div>
+
+        @if (!Model?.Any() ?? true)
+        {
+            <div class="empty-state">
+                <div style="font-size:3.5rem;opacity:.4;margin-bottom:1rem">🔍</div>
+                <h3 style="font-family:'Playfair Display',serif;margin-bottom:.5rem">Không tìm thấy sách</h3>
+                <p style="margin-bottom:1.5rem">Thử điều chỉnh bộ lọc hoặc từ khóa tìm kiếm</p>
+                <a asp-area="" asp-controller="Books" asp-action="Index" class="btn btn-primary">Xem tất cả sách</a>
+            </div>
+        }
+        else
+        {
+            var bgColors = new[] { "#FFF3E0", "#E8F5E9", "#EDE7F6", "#E3F2FD", "#FCE4EC", "#F3E5F5", "#E0F7FA", "#FFF8E1" };
+            var emojis = new[] { "📘", "📗", "📕", "📙", "📓", "📒", "📔", "📃" };
+            int idx = 0;
+
+            <div class="books-grid">
+                @foreach (var book in Model!)
+                {
+                    var ci = idx % 8;
+                    var avg = ratingsDict.TryGetValue(book.Id, out var r) ? r : 0;
+                    var sold = soldDict.TryGetValue(book.Id, out var s) ? s : 0;
+                    var isWish = wishlistIds.Contains(book.Id);
+
+                    string badges = "";
+                    if (displayBooks != null)
+                        foreach (var d in displayBooks)
+                            if (d.Book.Id == book.Id) { badges = d.Display.GetBadges()?.ToString() ?? ""; break; }
+
+                    <div class="book-card" onclick="location.href='@Url.Action("Details","Books",new{id=book.Id,area=""})'">
+                        <div class="book-cover" style="background:@bgColors[ci]">
+                            @if (!string.IsNullOrEmpty(book.ImageUrl))
+                            {
+                                <img src="@book.ImageUrl" alt="@book.Title" />
+                            }
+                            else
+                            {
+                                <span>@emojis[ci]</span>
+                            }
+                            <div class="book-badges">
+                                @if (badges.Contains("Hot"))
+                                {
+                                    <span class="b-badge badge-hot">🔥 Hot</span>
+                                }
+                                @if (badges.Contains("Mới"))
+                                {
+                                    <span class="b-badge badge-new">✨ Mới</span>
+                                }
+                                @if (sold >= 5)
+                                {
+                                    <span class="b-badge badge-best">📈 Bán chạy</span>
+                                }
+                            </div>
+                        </div>
+                        <div class="book-info">
+                            <div class="book-cat">@book.Category?.Name</div>
+                            <div class="book-title">@book.Title</div>
+                            <div class="book-author">✍️ @book.Author</div>
+                            @if (avg > 0)
+                            {
+                                <div class="book-rating">
+                                    <div class="book-rating-stars">
+                                        @for (int i = 1; i <= 5; i++)
+                                        {
+                                            <i class="@(i <= (int)avg ? "fas" : "far") fa-star"></i>
+                                        }
+                                    </div>
+                                    
+                                    <span class="book-rating-cnt">@avg.ToString("0.0")</span>
+                                    @if (sold > 0)
+                                    {
+                                        <span class="book-sold">· Đã bán @sold</span>
+                                    }
+                                </div>
+                            }
+                            <div class="book-footer">
+                                <div class="book-price">@book.Price.ToString("N0")đ</div>
+                                <div class="book-actions" onclick="event.stopPropagation()">
+                                    <a asp-area="" asp-controller="Books" asp-action="Details"
+                                       asp-route-id="@book.Id" class="act-btn act-view" title="Chi tiết">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    @if (User.Identity?.IsAuthenticated == true)
+                                    {
+                                        <form asp-area="" asp-controller="Wishlist" asp-action="Toggle" method="post" style="display:inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="bookId" value="@book.Id" />
+                                            <input type="hidden" name="returnUrl" value="/Books" />
+                                            <button type="submit" class="act-btn act-wish @(isWish ? "active" : "")"
+                                                    title="@(isWish ? "Xóa yêu thích" : "Yêu thích")">
+                                                <i class="@(isWish ? "fas" : "far") fa-heart"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                    <form asp-area="" asp-controller="Cart" asp-action="AddToCart" method="post" style="display:inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="bookId" value="@book.Id" />
+                                        <input type="hidden" name="quantity" value="1" />
+                                        <button type="submit" class="act-btn act-cart" title="Thêm vào giỏ">
+                                            <i class="fas fa-cart-plus"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    idx++;
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // ===== PRICE FILTER =====
+        function applyPriceFilter() {
+            const min = document.getElementById('minPriceInput').value;
+            const max = document.getElementById('maxPriceInput').value;
+            document.getElementById('hidMinPrice').value = min;
+            document.getElementById('hidMaxPrice').value = max;
+            document.getElementById('searchForm').submit();
+        }
+
+        document.getElementById('minPriceInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') applyPriceFilter();
+        });
+
+        document.getElementById('maxPriceInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') applyPriceFilter();
+        });
+
+
+        // ===== AUTOCOMPLETE =====
+        const input = document.getElementById("searchInput");
+        const box = document.getElementById("suggestions");
+
+        let timeout;
+
+        input.addEventListener("keyup", function() {
+            clearTimeout(timeout);
+
+            timeout = setTimeout(async () => {
+                const keyword = input.value;
+
+                if (keyword.length < 1) {
+                    box.style.display = "none";
+                    return;
+                }
+
+                try {
+                    const res = await fetch(`/Books/SearchSuggestions?keyword=${keyword}`);
+                    const data = await res.json();
+
+                    box.innerHTML = "";
+
+                    if (data.length === 0) {
+                        box.style.display = "none";
+                        return;
+                    }
+
+                    data.forEach(book => {
+                        const item = document.createElement("div");
+                        item.classList.add("suggestion-item");
+
+                        item.innerHTML = `
+                                    <img src="${book.image}" />
+                                    <span>${book.title}</span>
+                                `;
+
+                        item.onclick = () => {
+                            window.location.href = `/Books/Details/${book.id}`;
+                        };
+
+                        box.appendChild(item);
+                    });
+
+                    box.style.display = "block";
+                } catch (err) {
+                    console.error("Lỗi autocomplete:", err);
+                }
+
+            }, 300);
+        });
+
+        // click ngoài thì ẩn
+        document.addEventListener("click", function(e) {
+            if (!e.target.closest(".search-bar")) {
+                box.style.display = "none";
+            }
+        });
+    </script>
+}

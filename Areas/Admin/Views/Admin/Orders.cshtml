@@ -1,0 +1,143 @@
+﻿@model IEnumerable<BookStoreApp.Models.Order>
+@{
+    ViewData["Title"] = "Quản lý đơn hàng";
+    
+    var statusCounts = ViewBag.StatusCounts as Dictionary<string, int> ?? new Dictionary<string, int>();
+}
+
+<style>
+.filter-chips{display:flex;gap:.5rem;margin-bottom:1.5rem;flex-wrap:wrap}
+.chip{padding:.4rem 1rem;border-radius:100px;border:1.5px solid var(--border);background:#fff;font-size:.8rem;font-weight:600;cursor:pointer;transition:all .2s;text-decoration:none;color:var(--text)}
+.chip:hover,.chip.active{border-color:var(--amber);background:var(--amber-pale);color:var(--amber)}
+.chip-count{display:inline-block;margin-left:.35rem;background:rgba(0,0,0,.08);border-radius:100px;padding:0 .5rem;font-size:.7rem}
+.status-select{padding:.35rem .75rem;border:1.5px solid var(--border);border-radius:8px;font-size:.8rem;font-family:inherit;cursor:pointer;background:#fff;color:var(--text)}
+.status-select:focus{outline:none;border-color:var(--amber)}
+</style>
+
+<div style="margin-bottom:1.5rem">
+    <h2 style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:900;color:var(--ink)">Quản lý đơn hàng</h2>
+    <p style="color:var(--muted);font-size:.85rem">@(Model?.Count() ?? 0) đơn hàng tổng cộng</p>
+</div>
+
+<!-- Filter chips -->
+<div class="filter-chips">
+    <a class="chip @(ViewBag.StatusFilter == null ? "active" : "")"
+       asp-area="Admin" asp-controller="Admin" asp-action="Orders">
+        Tất cả
+        <span class="chip-count">@(Model?.Count() ?? 0)</span>
+    </a>
+    @foreach (var status in Enum.GetValues<BookStoreApp.Models.OrderStatus>())
+    {
+        var label = status switch {
+            BookStoreApp.Models.OrderStatus.Pending   => "⏳ Chờ xử lý",
+            BookStoreApp.Models.OrderStatus.Confirmed => "✅ Xác nhận",
+            BookStoreApp.Models.OrderStatus.Shipped   => "🚚 Đang giao",
+            BookStoreApp.Models.OrderStatus.Delivered => "🎉 Đã giao",
+            BookStoreApp.Models.OrderStatus.Cancelled => "❌ Đã hủy",
+            _ => status.ToString()
+        };
+        var cnt = statusCounts.TryGetValue(status.ToString(), out var c) ? c : 0;
+        <a class="chip @(ViewBag.StatusFilter == status.ToString() ? "active" : "")"
+           asp-area="Admin" asp-controller="Admin" asp-action="Orders"
+           asp-route-status="@status">
+            @label <span class="chip-count">@cnt</span>
+        </a>
+    }
+</div>
+
+<div class="table-card">
+    <div style="padding:1rem 1.5rem;border-bottom:1px solid var(--border)">
+        <div style="font-weight:700;font-size:.9rem;color:var(--ink)">📦 Danh sách đơn hàng</div>
+    </div>
+    <div style="overflow-x:auto">
+        <table>
+            <thead>
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Email</th>
+                    <th>Ngày đặt</th>
+                    <th>Sản phẩm</th>
+                    <th>Tổng tiền</th>
+                    <th>Địa chỉ</th>
+                    <th>Trạng thái</th>
+                    <th style="width:180px">Cập nhật</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model?.Any() == true)
+                {
+                    @foreach (var order in Model)
+                    {
+                        var sc = order.Status switch {
+                            BookStoreApp.Models.OrderStatus.Pending   => "badge-amber",
+                            BookStoreApp.Models.OrderStatus.Confirmed => "badge-blue",
+                            BookStoreApp.Models.OrderStatus.Shipped   => "badge-gray",
+                            BookStoreApp.Models.OrderStatus.Delivered => "badge-green",
+                            BookStoreApp.Models.OrderStatus.Cancelled => "badge-red",
+                            _ => "badge-gray"
+                        };
+                        var st = order.Status switch {
+                            BookStoreApp.Models.OrderStatus.Pending   => "⏳ Chờ xử lý",
+                            BookStoreApp.Models.OrderStatus.Confirmed => "✅ Xác nhận",
+                            BookStoreApp.Models.OrderStatus.Shipped   => "🚚 Đang giao",
+                            BookStoreApp.Models.OrderStatus.Delivered => "🎉 Đã giao",
+                            BookStoreApp.Models.OrderStatus.Cancelled => "❌ Đã hủy",
+                            _ => "?"
+                        };
+                        <tr>
+                            <td><strong style="color:var(--amber)">#@order.Id</strong></td>
+                            <td style="font-size:.8rem;color:var(--muted)">@order.UserId.Substring(0, Math.Min(8,order.UserId.Length))…</td>
+                            <td style="font-size:.8rem;white-space:nowrap">@order.OrderDate.ToString("dd/MM/yy HH:mm")</td>
+                            <td style="font-size:.8rem">
+                                @(order.OrderDetails?.Count ?? 0) sản phẩm
+                                @if (order.OrderDetails?.Any() == true)
+                                {
+                                    <div style="color:var(--muted);font-size:.72rem">
+                                        @string.Join(", ", order.OrderDetails.Take(2).Select(d => d.Book?.Title ?? "?"))
+                                        @(order.OrderDetails.Count > 2 ? $" +{order.OrderDetails.Count - 2}" : "")
+                                    </div>
+                                }
+                            </td>
+                            <td style="font-weight:700;color:var(--amber);white-space:nowrap">
+                                @order.TotalAmount.ToString("N0")đ
+                            </td>
+                            <td style="font-size:.8rem;color:var(--muted);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                                @(order.ShippingAddress ?? "—")
+                            </td>
+                            <td><span class="badge @sc">@st</span></td>
+                            <td>
+                                <!-- Form cập nhật trạng thái — asp-area="Admin" -->
+                                <form asp-area="Admin" asp-controller="Admin"
+                                      asp-action="UpdateOrderStatus" method="post"
+                                      style="display:flex;gap:.4rem;align-items:center">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="orderId" value="@order.Id" />
+                                    <select name="status" class="status-select">
+                                        @foreach (var s in Enum.GetValues<BookStoreApp.Models.OrderStatus>())
+                                        {
+                                            <option value="@((int)s)" @@(order.Status == s ? "selected" : "")>
+                                                @s
+                                            </option>
+                                        }
+                                    </select>
+                                    <button type="submit" class="btn btn-success btn-sm"
+                                            title="Lưu trạng thái">
+                                        <i class="fas fa-save"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="8" style="text-align:center;padding:3rem;color:var(--muted)">
+                            📭 Chưa có đơn hàng nào
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

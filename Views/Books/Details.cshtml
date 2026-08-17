@@ -1,0 +1,624 @@
+﻿@model BookStoreApp.Models.Book
+@{
+    ViewData["Title"] = Model.Title;
+    var coverColors = new[] { "#FFF3E0", "#E8F5E9", "#EDE7F6", "#E3F2FD", "#FCE4EC", "#F3E5F5" };
+    var coverEmojis = new[] { "📘", "📗", "📕", "📙", "📓", "📒" };
+    var ci = Model.Id % 6;
+    var relatedBooks = ViewBag.RelatedBooks as IEnumerable<BookStoreApp.Models.Book>
+                       ?? new List<BookStoreApp.Models.Book>();
+    bool hasImage = !string.IsNullOrEmpty(Model.ImageUrl);
+
+    // Review data
+    var reviews      = ViewBag.Reviews  as IEnumerable<BookStoreApp.Models.Review>
+                       ?? new List<BookStoreApp.Models.Review>();
+    double avgRating = ViewBag.AvgRating  ?? 0.0;
+    int    reviewCnt = ViewBag.ReviewCount ?? 0;
+    var    starDist  = ViewBag.StarDist as Dictionary<int,int> ?? new Dictionary<int,int>();
+    bool   alreadyReviewed   = ViewBag.UserAlreadyReviewed ?? false;
+    int    reviewableOrderId = ViewBag.ReviewableOrderId   ?? 0;
+}
+
+<style>
+/* ── WRAPPER ── */
+.detail-wrapper { max-width: 1100px; margin: 2.5rem auto; padding: 0 2rem; }
+
+/* ── BREADCRUMB ── */
+.breadcrumb { display:flex; align-items:center; gap:.5rem; list-style:none;
+              font-size:.8rem; color:var(--warm-gray); margin-bottom:2rem; flex-wrap:wrap; }
+.breadcrumb a { color:var(--warm-gray); text-decoration:none; }
+.breadcrumb a:hover { color:var(--amber); }
+.breadcrumb-sep { opacity:.5; }
+
+/* ── MAIN GRID: LEFT cover | RIGHT info ── */
+.detail-grid {
+    display: grid;
+    grid-template-columns: 300px 1fr;   /* cột trái cố định 300px */
+    gap: 2.5rem;
+    align-items: start;
+}
+
+/* ── LEFT: cover card ── */
+.cover-card {
+    position: sticky; top: 88px;
+}
+.cover-img-wrap {
+    width: 100%;
+    aspect-ratio: 2/3;                  /* tỉ lệ bìa sách chuẩn */
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 16px 48px rgba(0,0,0,.14);
+    margin-bottom: 1rem;
+    position: relative;
+    background: @coverColors[ci];
+    display: flex; align-items: center; justify-content: center;
+}
+.cover-img-wrap img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.cover-emoji {
+    font-size: 5rem;
+    /* chỉ hiện khi KHÔNG có ảnh */
+}
+.cover-badge {
+    position: absolute; top: 12px; left: 12px;
+    padding: .22rem .65rem; border-radius: 6px;
+    font-size: .72rem; font-weight: 700;
+}
+.badge-hot   { background: var(--rust); color: #fff; }
+.badge-stock { background: var(--sage); color: #fff; }
+
+/* nút thêm giỏ hàng — nhỏ gọn dưới ảnh */
+.cover-actions { display: flex; gap: .6rem; margin-bottom: .75rem; }
+.btn-add-main {
+    flex: 1; padding: .75rem 1rem;
+    background: var(--amber); color: #fff;
+    border: none; border-radius: 10px;
+    font-size: .9rem; font-weight: 700;
+    cursor: pointer; font-family: inherit;
+    display: flex; align-items: center; justify-content: center; gap: .45rem;
+    transition: all .25s;
+}
+.btn-add-main:hover { background: var(--amber-light); transform: translateY(-1px);
+                       box-shadow: 0 6px 20px rgba(212,130,42,.35); }
+.btn-wish {
+    width: 44px; height: 44px; flex-shrink: 0;
+    border-radius: 10px; border: 1.5px solid var(--border);
+    background: #fff; color: var(--warm-gray);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 1rem; transition: all .2s;
+}
+.btn-wish:hover { border-color: var(--rust); color: var(--rust); }
+
+/* guarantees */
+.guarantees { display: grid; grid-template-columns: repeat(3,1fr); gap: .5rem; }
+.g-item {
+    background: #fff; border: 1px solid var(--border);
+    border-radius: 10px; padding: .75rem .5rem;
+    text-align: center; font-size: .72rem; color: var(--warm-gray);
+    line-height: 1.4;
+}
+.g-icon { font-size: 1.2rem; display: block; margin-bottom: .25rem; }
+
+/* ── RIGHT: info panel ── */
+.info-panel {}
+
+.book-cat-tag {
+    display: inline-flex; align-items: center; gap: .35rem;
+    background: var(--amber-pale); color: var(--amber);
+    padding: .25rem .8rem; border-radius: 100px;
+    font-size: .75rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .04em;
+    margin-bottom: 1rem;
+}
+.book-detail-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem; font-weight: 900; color: var(--ink);
+    line-height: 1.2; margin-bottom: .35rem;
+}
+.book-detail-author {
+    color: var(--warm-gray); font-size: .95rem; margin-bottom: 1.25rem;
+}
+
+/* price box */
+.price-box {
+    background: var(--amber-pale); border-radius: 14px;
+    padding: 1.1rem 1.25rem; margin-bottom: 1.5rem;
+    border: 1px solid rgba(212,130,42,.2);
+    display: flex; align-items: baseline; gap: .75rem; flex-wrap: wrap;
+}
+.price-main {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.2rem; font-weight: 900; color: var(--amber);
+}
+.price-note {
+    font-size: .78rem; color: var(--warm-gray);
+    display: flex; align-items: center; gap: .3rem;
+}
+
+/* qty row */
+.qty-row {
+    display: flex; align-items: center; gap: 1rem;
+    margin-bottom: 1rem; flex-wrap: wrap;
+}
+.qty-label { font-size: .85rem; color: var(--warm-gray); flex-shrink: 0; }
+.qty-ctrl {
+    display: flex; align-items: center;
+    border: 1.5px solid var(--border); border-radius: 10px; overflow: hidden;
+}
+.qty-btn {
+    width: 36px; height: 36px; border: none;
+    background: #f5f5f5; cursor: pointer; font-size: .95rem;
+    color: var(--ink); transition: background .15s;
+}
+.qty-btn:hover { background: var(--amber-pale); }
+.qty-inp {
+    width: 44px; height: 36px; border: none; text-align: center;
+    font-size: .9rem; font-weight: 600; font-family: inherit; color: var(--ink);
+}
+.qty-inp:focus { outline: none; }
+
+/* add-to-cart button in right panel */
+.btn-add-right {
+    width: 100%; padding: .85rem;
+    background: var(--amber); color: #fff;
+    border: none; border-radius: 10px;
+    font-size: .95rem; font-weight: 700;
+    cursor: pointer; font-family: inherit;
+    display: flex; align-items: center; justify-content: center; gap: .5rem;
+    margin-bottom: .75rem; transition: all .25s;
+}
+.btn-add-right:hover { background: var(--amber-light); transform: translateY(-1px);
+                        box-shadow: 0 6px 20px rgba(212,130,42,.35); }
+.btn-view-cart {
+    width: 100%; padding: .7rem;
+    background: transparent; color: var(--ink);
+    border: 1.5px solid var(--border); border-radius: 10px;
+    font-size: .875rem; font-weight: 600; font-family: inherit;
+    cursor: pointer; display: flex; align-items: center;
+    justify-content: center; gap: .5rem; text-decoration: none;
+    margin-bottom: 1.5rem; transition: all .2s;
+}
+.btn-view-cart:hover { border-color: var(--amber); color: var(--amber); }
+
+/* info rows */
+.info-rows { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 1.5rem; }
+.info-row {
+    display: flex; gap: 1rem;
+    padding: .7rem 1rem; font-size: .86rem;
+    border-bottom: 1px solid var(--border);
+    background: #fff;
+}
+.info-row:last-child { border-bottom: none; }
+.info-row:nth-child(even) { background: #fdfbf8; }
+.ir-label { width: 110px; flex-shrink: 0; color: var(--warm-gray); font-size: .8rem; }
+.ir-value { color: var(--ink); font-weight: 500; }
+
+/* description */
+.desc-box {
+    background: #fff; border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.25rem;
+}
+.desc-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.05rem; font-weight: 700; color: var(--ink);
+    margin-bottom: .75rem; padding-bottom: .6rem;
+    border-bottom: 1px solid var(--border);
+}
+.desc-text { color: #4a4035; line-height: 1.85; font-size: .9rem; }
+
+/* related */
+.related-section { margin-top: 3rem; padding-top: 2.5rem; border-top: 2px solid var(--border); }
+.related-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 1rem; margin-top: 1.25rem; }
+.rel-card {
+    background: #fff; border-radius: 12px; border: 1px solid var(--border);
+    overflow: hidden; cursor: pointer; transition: all .2s;
+}
+.rel-card:hover { box-shadow: 0 8px 24px rgba(0,0,0,.08); transform: translateY(-3px); }
+.rel-cover { height: 110px; display: flex; align-items: center; justify-content: center; font-size: 2.2rem; }
+.rel-info { padding: .75rem; }
+.rel-title {
+    font-family: 'Playfair Display', serif;
+    font-size: .82rem; font-weight: 700; margin-bottom: .2rem;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.rel-price { font-weight: 700; color: var(--amber); font-size: .82rem; margin-top: .25rem; }
+
+@@media (max-width: 900px) {
+    .detail-grid { grid-template-columns: 1fr; }
+    .cover-card { position: static; }
+    .cover-img-wrap { max-width: 260px; margin: 0 auto 1rem; }
+    .related-grid { grid-template-columns: repeat(2,1fr); }
+}
+
+/* ══ RATING MINI ══ */
+.stars-display { display:flex; gap:2px; }
+.star-filled  { color:#FBBF24; font-size:1rem; }
+.star-half    { color:#FBBF24; font-size:1rem; }
+.star-empty   { color:#E5E7EB; font-size:1rem; }
+.rating-mini-row { display:flex; align-items:center; gap:.6rem; margin-bottom:1rem; flex-wrap:wrap; }
+.rating-num  { font-family:"Playfair Display",serif; font-size:1.1rem; font-weight:700; color:var(--ink); }
+.rating-cnt  { font-size:.82rem; color:var(--warm-gray); }
+
+/* ══ REVIEWS SECTION ══ */
+.reviews-section { margin-top:3rem; padding-top:2.5rem; border-top:2px solid var(--border); }
+.reviews-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.75rem; flex-wrap:wrap; gap:1rem; }
+.reviews-title { font-family:"Playfair Display",serif; font-size:1.5rem; font-weight:700; color:var(--ink); }
+.btn-write-review { display:inline-flex; align-items:center; gap:.5rem; padding:.6rem 1.2rem; border-radius:10px; background:var(--amber); color:#fff; font-size:.875rem; font-weight:700; font-family:inherit; text-decoration:none; border:none; cursor:pointer; transition:all .25s; }
+.btn-write-review:hover { background:var(--amber-light); transform:translateY(-1px); }
+.btn-already-reviewed { display:inline-flex; align-items:center; gap:.5rem; padding:.6rem 1.2rem; border-radius:10px; background:#ECFDF5; color:#065F46; border:1.5px solid #A7F3D0; font-size:.875rem; font-weight:600; }
+
+/* Tổng quan rating */
+.rating-overview { display:grid; grid-template-columns:160px 1fr; gap:2rem; background:#fff; border:1px solid var(--border); border-radius:16px; padding:1.5rem; margin-bottom:1.75rem; align-items:center; }
+.rating-big { text-align:center; }
+.rating-big-num { font-family:"Playfair Display",serif; font-size:3.5rem; font-weight:900; color:var(--ink); line-height:1; }
+.rating-big-stars { display:flex; justify-content:center; gap:3px; margin:.4rem 0; }
+.rating-big-cnt { font-size:.8rem; color:var(--warm-gray); }
+.rating-bars { display:flex; flex-direction:column; gap:.5rem; }
+.rating-bar-row { display:flex; align-items:center; gap:.75rem; font-size:.8rem; }
+.rating-bar-label { width:36px; color:var(--warm-gray); flex-shrink:0; text-align:right; }
+.rating-bar-track { flex:1; height:8px; background:#F3F4F6; border-radius:100px; overflow:hidden; }
+.rating-bar-fill  { height:100%; border-radius:100px; background:linear-gradient(90deg,#FBBF24,#F59E0B); }
+.rating-bar-cnt   { width:20px; color:var(--warm-gray); font-size:.72rem; }
+
+/* Từng review card */
+.review-list { display:flex; flex-direction:column; gap:.875rem; }
+.review-card { background:#fff; border:1px solid var(--border); border-radius:14px; padding:1.25rem; transition:box-shadow .2s; }
+.review-card:hover { box-shadow:0 4px 16px rgba(0,0,0,.06); }
+.review-card-head { display:flex; align-items:flex-start; gap:.875rem; margin-bottom:.75rem; }
+.reviewer-avatar { width:40px; height:40px; border-radius:50%; background:linear-gradient(135deg,var(--amber),var(--amber-light)); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:.9rem; flex-shrink:0; }
+.reviewer-name  { font-weight:700; font-size:.875rem; color:var(--ink); }
+.reviewer-date  { font-size:.72rem; color:var(--warm-gray); margin-top:.1rem; }
+.review-stars   { display:flex; gap:2px; margin-top:.3rem; }
+.r-star         { font-size:.875rem; }
+.r-star.on  { color:#FBBF24; }
+.r-star.off { color:#E5E7EB; }
+.review-comment  { font-size:.875rem; color:#4a4035; line-height:1.7; }
+.review-verified { display:inline-flex; align-items:center; gap:.3rem; background:#ECFDF5; color:#065F46; border-radius:6px; padding:.15rem .55rem; font-size:.7rem; font-weight:600; margin-top:.6rem; }
+.empty-reviews   { text-align:center; padding:2.5rem; background:#fdfbf8; border:1px dashed var(--border); border-radius:14px; }
+@@media(max-width:900px){ .rating-overview{grid-template-columns:1fr} }
+
+</style>
+
+<div class="detail-wrapper">
+
+    <!-- Breadcrumb -->
+    <ul class="breadcrumb">
+        <li><a asp-area="" asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+        <li class="breadcrumb-sep">/</li>
+        <li><a asp-area="" asp-controller="Books" asp-action="Index">Sách</a></li>
+        <li class="breadcrumb-sep">/</li>
+        <li>@Model.Title</li>
+    </ul>
+
+    <div class="detail-grid">
+
+        <!-- ══ CỘT TRÁI: Ảnh bìa ══ -->
+        <div class="cover-card">
+
+            <!-- Ảnh bìa sách -->
+            <div class="cover-img-wrap">
+                @if (hasImage)
+                {
+                    <img src="@Model.ImageUrl" alt="@Model.Title" />
+                }
+                else
+                {
+                    <span class="cover-emoji">@coverEmojis[ci]</span>
+                }
+
+                <!-- Badge trạng thái kho -->
+                @if (Model.Stock is > 0 and < 20)
+                {
+                    <span class="cover-badge badge-hot">🔥 Sắp hết</span>
+                }
+                else if (Model.Stock > 0)
+                {
+                    <span class="cover-badge badge-stock">✅ Còn hàng</span>
+                }
+                else
+                {
+                    <span class="cover-badge" style="background:#888;color:#fff">Hết hàng</span>
+                }
+            </div>
+
+            <!-- Nút hành động nhỏ dưới ảnh -->
+            @if (Model.Stock > 0)
+            {
+                <div class="cover-actions">
+                    <form asp-area="" asp-controller="Cart" asp-action="AddToCart"
+                          method="post" style="flex:1;display:flex">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="bookId" value="@Model.Id" />
+                        <input type="hidden" name="quantity" value="1" />
+                        <button type="submit" class="btn-add-main">
+                            <i class="fas fa-cart-plus"></i> Thêm vào giỏ
+                        </button>
+                    </form>
+                    <form asp-controller="Wishlist" asp-action="Toggle" method="post" style="display:inline;">
+
+                        <input type="hidden" name="bookId" value="@Model.Id" />
+
+                        <button type="submit" class="btn btn-outline">
+                            <i class="fas fa-heart"></i>
+                        </button>
+
+                    </form>
+                </div>
+            }
+
+            <!-- Cam kết -->
+            <div class="guarantees">
+                <div class="g-item"><span class="g-icon">🚚</span>Giao hàng toàn quốc</div>
+                <div class="g-item"><span class="g-icon">↩️</span>Đổi trả 7 ngày</div>
+                <div class="g-item"><span class="g-icon">🔒</span>Thanh toán an toàn</div>
+            </div>
+        </div>
+
+        <!-- ══ CỘT PHẢI: Thông tin sách ══ -->
+        <div class="info-panel">
+
+            <!-- Danh mục -->
+            <div class="book-cat-tag">
+                <i class="fas fa-tag"></i> @(Model.Category?.Name ?? "Chưa phân loại")
+            </div>
+
+            <!-- Tiêu đề & tác giả -->
+            <h1 class="book-detail-title">@Model.Title</h1>
+            <p class="book-detail-author">
+                Tác giả: <strong style="color:var(--ink)">@Model.Author</strong>
+            </p>
+
+            <!-- Giá -->
+            <div class="price-box">
+                <div class="price-main">
+                    @((ViewBag.DisplayPrice ?? Model.Price).ToString("N0"))đ
+                </div>
+                @if (ViewBag.PriceNote != null)
+                {
+                    <div class="price-note">
+                        <i class="fas fa-tag" style="color:var(--sage)"></i>
+                        @ViewBag.PriceNote
+                    </div>
+                }
+            </div>
+
+            <!-- Form chọn số lượng + thêm giỏ hàng -->
+            @if (Model.Stock > 0)
+            {
+                <form asp-area="" asp-controller="Cart" asp-action="AddToCart" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="bookId" value="@Model.Id" />
+
+                    <div class="qty-row">
+                        <span class="qty-label">Số lượng:</span>
+                        <div class="qty-ctrl">
+                            <button type="button" class="qty-btn" onclick="changeQty(-1)">−</button>
+                            <input type="number" name="quantity" id="qtyInput"
+                                   value="1" min="1" max="@Model.Stock" class="qty-inp" />
+                            <button type="button" class="qty-btn" onclick="changeQty(1)">+</button>
+                        </div>
+                        <span style="font-size:.78rem;color:var(--warm-gray)">
+                            (còn @Model.Stock cuốn)
+                        </span>
+                    </div>
+
+                    <button type="submit" class="btn-add-right">
+                        <i class="fas fa-shopping-cart"></i> Thêm vào giỏ hàng
+                    </button>
+                </form>
+
+                <a asp-area="" asp-controller="Cart" asp-action="Index" class="btn-view-cart">
+                    <i class="fas fa-eye"></i> Xem giỏ hàng
+                </a>
+            }
+            else
+            {
+                <button disabled
+                        style="width:100%;padding:.85rem;background:#e0e0e0;color:#999;
+                               border:none;border-radius:10px;font-size:.95rem;font-weight:700;
+                               cursor:not-allowed;margin-bottom:1.5rem">
+                    ❌ Sách đã hết hàng
+                </button>
+            }
+
+            <!-- Thông tin chi tiết -->
+            <div class="info-rows">
+                <div class="info-row">
+                    <span class="ir-label">📦 Tình trạng</span>
+                    <span class="ir-value">
+                        @if (Model.Stock > 20)      { <span style="color:var(--sage)">✅ Còn hàng (@Model.Stock cuốn)</span> }
+                        else if (Model.Stock > 0)   { <span style="color:var(--amber)">⚠️ Sắp hết (@Model.Stock cuốn)</span> }
+                        else                        { <span style="color:var(--rust)">❌ Hết hàng</span> }
+                    </span>
+                </div>
+                <div class="info-row">
+                    <span class="ir-label">📂 Thể loại</span>
+                    <span class="ir-value">@(Model.Category?.Name ?? "—")</span>
+                </div>
+                <div class="info-row">
+                    <span class="ir-label">✍️ Tác giả</span>
+                    <span class="ir-value">@Model.Author</span>
+                </div>
+                <div class="info-row">
+                    <span class="ir-label">📅 Ngày thêm</span>
+                    <span class="ir-value">@Model.CreatedAt.ToString("dd/MM/yyyy")</span>
+                </div>
+            </div>
+
+            <!-- Mô tả -->
+            <div class="desc-box">
+                <div class="desc-title">📖 Mô tả sách</div>
+                <p class="desc-text">
+                    @(string.IsNullOrEmpty(Model.Description)
+                        ? "Đây là một cuốn sách tuyệt vời mà bạn không nên bỏ lỡ. Nội dung phong phú, cách viết súc tích và dễ hiểu, phù hợp với nhiều đối tượng độc giả."
+                        : Model.Description)
+                </p>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ══════════════════════════════════
+         ĐÁNH GIÁ SÁCH
+    ══════════════════════════════════ -->
+    <div class="reviews-section">
+        <div class="reviews-header">
+            <div class="reviews-title">⭐ Đánh giá từ độc giả</div>
+
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                @if (alreadyReviewed)
+                {
+                    <span class="btn-already-reviewed">
+                        <i class="fas fa-check-circle"></i> Bạn đã đánh giá sách này
+                    </span>
+                }
+                else if (reviewableOrderId > 0)
+                {
+                    <a asp-area=""
+                       asp-controller="Review" asp-action="Create"
+                       asp-route-orderId="@reviewableOrderId"
+                       asp-route-bookId="@Model.Id"
+                       class="btn-write-review">
+                        <i class="fas fa-pen"></i> Viết đánh giá
+                    </a>
+                }
+            }
+            else
+            {
+                <a asp-area="Identity" asp-page="/Account/Login"
+                   class="btn-write-review" style="background:var(--ink)">
+                    <i class="fas fa-sign-in-alt"></i> Đăng nhập để đánh giá
+                </a>
+            }
+        </div>
+
+        @if (reviewCnt > 0)
+        {
+            <!-- Tổng quan -->
+            <div class="rating-overview">
+                <div class="rating-big">
+                    <div class="rating-big-num">@avgRating.ToString("0.0")</div>
+                    <div class="rating-big-stars">
+                        @for (int s = 1; s <= 5; s++)
+                        {
+                            if (s <= (int)Math.Floor(avgRating))
+                            { <i class="fas fa-star" style="color:#FBBF24;font-size:1.1rem"></i> }
+                            else if ((double)s - avgRating < 1 && (double)s - avgRating > 0)
+                            { <i class="fas fa-star-half-alt" style="color:#FBBF24;font-size:1.1rem"></i> }
+                            else
+                            { <i class="far fa-star" style="color:#E5E7EB;font-size:1.1rem"></i> }
+                        }
+                    </div>
+                    <div class="rating-big-cnt">@reviewCnt lượt đánh giá</div>
+                </div>
+                <div class="rating-bars">
+                    @for (int star = 5; star >= 1; star--)
+                    {
+                        var cnt = starDist.TryGetValue(star, out var c) ? c : 0;
+                        var pct = reviewCnt > 0 ? (double)cnt / reviewCnt * 100 : 0;
+                        <div class="rating-bar-row">
+                            <span class="rating-bar-label">@star ★</span>
+                            <div class="rating-bar-track">
+                                <div class="rating-bar-fill" style="width:@((int)pct)%"></div>
+                            </div>
+                            <span class="rating-bar-cnt">@cnt</span>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Danh sách review -->
+            <div class="review-list">
+                @foreach (var rv in reviews)
+                {
+                    <div class="review-card">
+                        <div class="review-card-head">
+                            <div class="reviewer-avatar">
+                                @rv.UserName.Substring(0,1).ToUpper()
+                            </div>
+                            <div>
+                                <div class="reviewer-name">@rv.UserName</div>
+                                <div class="reviewer-date">@rv.CreatedAt.ToString("dd/MM/yyyy HH:mm")</div>
+                                <div class="review-stars">
+                                    @for (int s = 1; s <= 5; s++)
+                                    {
+                                        <i class="fas fa-star r-star @(s <= rv.Rating ? "on" : "off")"></i>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                        @if (!string.IsNullOrEmpty(rv.Comment))
+                        {
+                            <p class="review-comment">@rv.Comment</p>
+                        }
+                        <span class="review-verified">
+                            <i class="fas fa-shopping-bag"></i> Đã mua hàng
+                        </span>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-reviews">
+                <div style="font-size:2.5rem;opacity:.35;margin-bottom:.5rem">⭐</div>
+                <p style="font-weight:600;color:var(--ink);margin-bottom:.25rem">Chưa có đánh giá nào</p>
+                <p style="font-size:.85rem;color:var(--warm-gray)">Hãy là người đầu tiên đánh giá!</p>
+            </div>
+        }
+    </div>
+
+    <!-- Sách liên quan -->
+    @if (relatedBooks.Any())
+    {
+    
+            var relColors = new[] { "#FFF3E0", "#E8F5E9", "#EDE7F6", "#E3F2FD" };
+            var relEmojis = new[] { "📘", "📗", "📕", "📙" };
+            int ri = 0;
+       
+        <div class="related-section">
+            <h3 class="section-title" style="font-size:1.4rem">📚 Sách liên quan</h3>
+            <div class="related-grid">
+                @foreach (var rb in relatedBooks)
+                {
+                    var rci = ri % 4;
+                    <div class="rel-card"
+                         onclick="location.href='@Url.Action("Details","Books",new{id=rb.Id,area=""})'">
+                        <div class="rel-cover" style="background:@relColors[rci]">
+                            @if (!string.IsNullOrEmpty(rb.ImageUrl))
+                            {
+                                <img src="@rb.ImageUrl" alt="@rb.Title" style="width:100%;height:100%;object-fit:cover;border-radius:8px;" />
+                            }
+                            else
+                            {
+                                @relEmojis[rci]
+                            }
+                        </div>
+                        <div class="rel-info">
+                            <div class="rel-title">@rb.Title</div>
+                            <div style="font-size:.7rem;color:var(--warm-gray)">@rb.Author</div>
+                            <div class="rel-price">@rb.Price.ToString("N0")đ</div>
+                        </div>
+                    </div>
+                    ri++;
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script>
+function changeQty(delta) {
+    const inp = document.getElementById('qtyInput');
+    const max = parseInt(inp.max);
+    let val = parseInt(inp.value) + delta;
+    if (val < 1) val = 1;
+    if (val > max) val = max;
+    inp.value = val;
+}
+</script>
+}

@@ -1,0 +1,466 @@
+﻿@{
+    ViewData["Title"] = "Dashboard";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    var recentOrders = ViewBag.RecentOrders as IEnumerable<BookStoreApp.Models.Order> ?? new List<BookStoreApp.Models.Order>();
+    var topBooks = ViewBag.TopBooks as IEnumerable<dynamic> ?? new List<dynamic>();
+}
+
+<style>
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4,1fr);
+        gap: 1.25rem;
+        margin-bottom: 2rem
+    }
+
+    .stat-card {
+        background: #fff;
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        padding: 1.5rem;
+        position: relative;
+        overflow: hidden;
+        transition: all .2s
+    }
+
+        .stat-card:hover {
+            box-shadow: var(--shadow);
+            transform: translateY(-2px)
+        }
+
+    .stat-bg {
+        position: absolute;
+        right: -8px;
+        top: -8px;
+        font-size: 5rem;
+        opacity: .06
+    }
+
+    .stat-label {
+        font-size: .72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+        color: var(--muted);
+        margin-bottom: .5rem
+    }
+
+    .stat-value {
+        font-family: 'Playfair Display',serif;
+        font-size: 2rem;
+        font-weight: 900;
+        color: var(--ink);
+        line-height: 1;
+        margin-bottom: .35rem
+    }
+
+    .stat-sub {
+        font-size: .72rem;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        gap: .3rem
+    }
+
+    .charts-grid {
+        display: grid;
+        grid-template-columns: 1fr 360px;
+        gap: 1.5rem;
+        margin-bottom: 2rem
+    }
+
+    .chart-card {
+        background: #fff;
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        overflow: hidden
+    }
+
+    .chart-head {
+        padding: 1.1rem 1.5rem;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center
+    }
+
+    .chart-title {
+        font-weight: 700;
+        font-size: .9rem;
+        color: var(--ink)
+    }
+
+    .chart-sub {
+        font-size: .72rem;
+        color: var(--muted)
+    }
+
+    .chart-body {
+        padding: 1.25rem
+    }
+
+    canvas {
+        max-height: 260px
+    }
+
+    .content-grid {
+        display: grid;
+        grid-template-columns: 1fr 320px;
+        gap: 1.5rem
+    }
+
+    .table-card {
+        background: #fff;
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        overflow: hidden
+    }
+
+    .tc-head {
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center
+    }
+
+    .tc-title {
+        font-weight: 700;
+        font-size: .875rem;
+        color: var(--ink)
+    }
+
+    .pattern-grid {
+        display: grid;
+        grid-template-columns: repeat(5,1fr)
+    }
+
+    .p-item {
+        padding: .875rem .5rem;
+        border-right: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+        text-align: center
+    }
+
+        .p-item:nth-child(5n) {
+            border-right: none
+        }
+
+        .p-item:nth-last-child(-n+5) {
+            border-bottom: none
+        }
+
+    .p-icon {
+        font-size: 1.2rem;
+        margin-bottom: .25rem
+    }
+
+    .p-name {
+        font-size: .68rem;
+        font-weight: 700;
+        color: var(--ink)
+    }
+
+    .p-use {
+        font-size: .6rem;
+        color: var(--muted);
+        margin-top: .1rem
+    }
+
+    .top-book-row {
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        padding: .625rem .875rem;
+        border-radius: 10px;
+        transition: background .2s
+    }
+
+        .top-book-row:hover {
+            background: #FFFBEB
+        }
+
+    @@media(max-width:1200px) {
+        .stats-grid {
+            grid-template-columns: repeat(2,1fr)
+        }
+
+        .charts-grid {
+            grid-template-columns: 1fr
+        }
+
+        .content-grid {
+            grid-template-columns: 1fr
+        }
+    }
+</style>
+
+<!-- Stats thật từ DB -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-bg">📚</div>
+        <div class="stat-label">Tổng sách</div>
+        <div class="stat-value">@(ViewBag.TotalBooks ?? 0)</div>
+        <div class="stat-sub"><i class="fas fa-book" style="color:var(--amber)"></i> Trong kho</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-bg">🛒</div>
+        <div class="stat-label">Đơn hàng</div>
+        <div class="stat-value">@(ViewBag.TotalOrders ?? 0)</div>
+        <div class="stat-sub" style="color:var(--amber)">
+            <i class="fas fa-clock"></i> @(ViewBag.PendingOrders ?? 0) chờ xử lý
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-bg">💰</div>
+        <div class="stat-label">Doanh thu</div>
+        <div class="stat-value" style="font-size:1.4rem">
+            @(((decimal)(ViewBag.TotalRevenue ?? 0m)).ToString("N0"))đ
+        </div>
+        <div class="stat-sub"><i class="fas fa-chart-line" style="color:var(--sage)"></i> Tổng cộng</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-bg">👥</div>
+        <div class="stat-label">Người dùng</div>
+        <div class="stat-value">@(ViewBag.TotalUsers ?? 0)</div>
+        <div class="stat-sub"><i class="fas fa-user-check" style="color:var(--sage)"></i> Đã đăng ký</div>
+    </div>
+</div>
+
+<!-- CHARTS -->
+<div class="charts-grid">
+    <!-- Line chart: doanh thu 6 tháng -->
+    <div class="chart-card">
+        <div class="chart-head">
+            <div>
+                <div class="chart-title">📈 Doanh thu 6 tháng gần nhất</div>
+                <div class="chart-sub">Dữ liệu thực từ database</div>
+            </div>
+        </div>
+        <div class="chart-body">
+            <canvas id="revenueChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Pie chart: phân bố trạng thái -->
+    <div class="chart-card">
+        <div class="chart-head">
+            <div class="chart-title">🥧 Trạng thái đơn hàng</div>
+        </div>
+        <div class="chart-body" style="display:flex;flex-direction:column;align-items:center">
+            <canvas id="statusChart" style="max-width:220px;max-height:220px"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Content grid -->
+<div class="content-grid">
+    <!-- Recent orders -->
+    <div class="table-card">
+        <div class="tc-head">
+            <div class="tc-title">📦 Đơn hàng gần đây</div>
+            <a asp-area="Admin" asp-controller="Admin" asp-action="Orders" class="btn btn-outline btn-sm">Xem tất cả</a>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Mã</th>
+                    <th>Ngày</th>
+                    <th>Tổng tiền</th>
+                    <th>Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (recentOrders.Any())
+                {
+                    @foreach (var o in recentOrders)
+                    {
+                        var sc = o.Status switch
+                        {
+                            BookStoreApp.Models.OrderStatus.Pending => "badge-amber",
+                            BookStoreApp.Models.OrderStatus.Confirmed => "badge-blue",
+                            BookStoreApp.Models.OrderStatus.Shipped => "badge-gray",
+                            BookStoreApp.Models.OrderStatus.Delivered => "badge-green",
+                            BookStoreApp.Models.OrderStatus.Cancelled => "badge-red",
+                            _ => "badge-gray"
+                        };
+                        var st = o.Status switch
+                        {
+                            BookStoreApp.Models.OrderStatus.Pending => "⏳ Chờ",
+                            BookStoreApp.Models.OrderStatus.Confirmed => "✅ XN",
+                            BookStoreApp.Models.OrderStatus.Shipped => "🚚 Giao",
+                            BookStoreApp.Models.OrderStatus.Delivered => "🎉 Xong",
+                            BookStoreApp.Models.OrderStatus.Cancelled => "❌ Hủy",
+                            _ => "?"
+                        };
+                        <tr>
+                            <td><strong style="color:var(--amber)">#@o.Id</strong></td>
+                            <td style="color:var(--muted);font-size:.78rem">@o.OrderDate.ToString("dd/MM HH:mm")</td>
+                            <td><strong style="color:var(--amber)">@o.TotalAmount.ToString("N0")đ</strong></td>
+                            <td><span class="badge @sc">@st</span></td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr><td colspan="4" style="text-align:center;padding:2rem;color:var(--muted)">Chưa có đơn hàng</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Top sách + Singleton config -->
+    <div style="display:flex;flex-direction:column;gap:1.25rem">
+        @if (topBooks.Any())
+        {
+            <div class="table-card">
+                <div class="tc-head"><div class="tc-title">🏆 Sách bán chạy nhất</div></div>
+                <div style="padding:.75rem">
+                    @{
+                        int rank = 1;
+                    }
+                    @foreach (var b in topBooks)
+                    {
+                        var medal = rank == 1 ? "🥇" : rank == 2 ? "🥈" : rank == 3 ? "🥉" : $"#{rank}";
+                        <div class="top-book-row">
+                            <span style="font-size:1.1rem;width:24px">@medal</span>
+                            <div style="flex:1;font-size:.82rem;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">@b.Title</div>
+                            <span style="background:var(--amber-pale);color:var(--amber);border-radius:6px;padding:.15rem .55rem;font-size:.72rem;font-weight:700;flex-shrink:0">@b.TotalSold cuốn</span>
+                        </div>
+                        rank++;
+                    }
+                </div>
+            </div>
+        }
+
+        <!-- Singleton info -->
+        @{
+            var cfg = BookStoreApp.Patterns.Singleton.ShopConfiguration.Instance;
+        }
+        <div style="background:linear-gradient(135deg,var(--ink),#1E293B);border-radius:16px;padding:1.25rem;color:#fff">
+            <div style="font-size:.65rem;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.35);margin-bottom:.5rem">🔑 Singleton — Cấu hình shop</div>
+            <div style="font-size:.855rem;font-weight:600;color:rgba(255,255,255,.85);margin-bottom:.6rem">@(ViewBag.ShopName ?? "BookVerse")</div>
+            @foreach (var (lbl, val) in new[] { ("Phí ship", cfg.ShippingFee.ToString("N0") + "đ"), ("Miễn ship từ", cfg.FreeShippingThreshold.ToString("N0") + "đ"), ("Thuế VAT", (cfg.TaxRate * 100) + "%") })
+            {
+                <div style="display:flex;justify-content:space-between;font-size:.75rem;margin-bottom:.3rem">
+                    <span style="color:rgba(255,255,255,.4)">@lbl</span>
+                    <span style="color:var(--amber);font-weight:600">@val</span>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Design Patterns -->
+<div style="background:#fff;border-radius:16px;border:1px solid var(--border);overflow:hidden;margin-top:1.5rem">
+    <div style="padding:1rem 1.5rem;border-bottom:1px solid var(--border);font-weight:700;font-size:.875rem;color:var(--ink)">🎯 10 Design Patterns tích hợp</div>
+    <div class="pattern-grid">
+        @foreach (var (icon, name, use) in new[]{
+        ("🔑","Singleton","Shop config"),("🏭","Factory Method","Notification"),
+        ("👁️","Observer","Order events"),("🎯","Strategy","Pricing"),
+        ("🎀","Decorator","Book badges"),("🛡️","Proxy","Admin access"),
+        ("🚪","Facade","Order flow"),("📋","Prototype","Clone book"),
+        ("🔄","Iterator","Book list"),("📝","Template Method","Reports")})
+        {
+            <div class="p-item">
+                <div class="p-icon">@icon</div>
+                <div class="p-name">@name</div>
+                <div class="p-use">@use</div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Chart.js CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+    // Lấy dữ liệu từ server-side Razor
+    const chartLabels = @Html.Raw(ViewBag.ChartLabels ?? "[]");
+    const chartRevenue = @Html.Raw(ViewBag.ChartRevenue ?? "[]");
+    const chartOrders = @Html.Raw(ViewBag.ChartOrders ?? "[]");
+    const statusLabels = @Html.Raw(ViewBag.StatusLabels ?? "[]");
+    const statusCounts = @Html.Raw(ViewBag.StatusCounts ?? "[]");
+
+    // ── LINE CHART: Doanh thu ──
+    new Chart(document.getElementById('revenueChart'), {
+        type: 'bar',
+        data: {
+            labels: chartLabels,
+            datasets: [
+                {
+                    label: 'Doanh thu (đ)',
+                    data: chartRevenue,
+                    backgroundColor: 'rgba(212,130,42,.75)',
+                    borderColor: '#D4822A',
+                    borderWidth: 1.5,
+                    borderRadius: 6,
+                    yAxisID: 'y'
+                },
+                {
+                    label: 'Số đơn',
+                    data: chartOrders,
+                    type: 'line',
+                    borderColor: '#4A6741',
+                    backgroundColor: 'rgba(74,103,65,.1)',
+                    borderWidth: 2,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#4A6741',
+                    tension: 0.4,
+                    yAxisID: 'y2'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { position: 'top', labels: { font: { size: 11 } } } },
+            scales: {
+                y: {
+                    type: 'linear', display: true, position: 'left',
+                    ticks: { callback: v => (v / 1000).toFixed(0) + 'k', font: { size: 10 } }
+                },
+                y2: {
+                    type: 'linear', display: true, position: 'right', grid: { drawOnChartArea: false },
+                    ticks: { stepSize: 1, font: { size: 10 } }
+                }
+            }
+        }
+    });
+
+    // ── DOUGHNUT CHART: Trạng thái ──
+    const statusColors = {
+        'Pending': '#F59E0B',
+        'Confirmed': '#3B82F6',
+        'Shipped': '#8B5CF6',
+        'Delivered': '#10B981',
+        'Cancelled': '#EF4444'
+    };
+    const statusVi = {
+        'Pending': 'Chờ xử lý', 'Confirmed': 'Đã xác nhận',
+        'Shipped': 'Đang giao', 'Delivered': 'Đã giao', 'Cancelled': 'Đã hủy'
+    };
+
+    new Chart(document.getElementById('statusChart'), {
+        type: 'doughnut',
+        data: {
+            labels: statusLabels.map(l => statusVi[l] || l),
+            datasets: [{
+                data: statusCounts,
+                backgroundColor: statusLabels.map(l => statusColors[l] || '#ccc'),
+                borderWidth: 2,
+                borderColor: '#fff',
+                hoverOffset: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            cutout: '62%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { font: { size: 10 }, padding: 8, usePointStyle: true, pointStyleWidth: 8 }
+                }
+            }
+        }
+    });
+</script>

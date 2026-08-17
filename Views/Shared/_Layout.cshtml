@@ -1,0 +1,619 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - BookVerse</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    @* asp-append-version tự thêm cache-bust *@
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        :root {
+            --cream: #FAF7F2;
+            --ink: #1A1410;
+            --amber: #D4822A;
+            --amber-light: #F0A84E;
+            --amber-pale: #FDF3E3;
+            --sage: #4A6741;
+            --rust: #B94A2C;
+            --warm-gray: #8C7B6B;
+            --border: #E8DDD0;
+            --shadow: 0 4px 24px rgba(26,20,16,.08);
+            --shadow-lg: 0 12px 48px rgba(26,20,16,.14);
+            --radius: 12px;
+            --transition: all .3s cubic-bezier(.4,0,.2,1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box
+        }
+
+        body {
+            font-family: 'DM Sans',sans-serif;
+            background: var(--cream);
+            color: var(--ink);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column
+        }
+
+        /* ── NAV ── */
+        .navbar {
+            background: var(--ink);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 20px rgba(0,0,0,.3)
+        }
+
+        .navbar-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+            padding: 0 2rem;
+            height: 68px
+        }
+
+        .navbar-brand {
+            font-family: 'Playfair Display',serif;
+            font-size: 1.7rem;
+            font-weight: 900;
+            color: var(--amber);
+            text-decoration: none;
+            letter-spacing: -.5px;
+            display: flex;
+            align-items: center;
+            gap: .5rem
+        }
+
+            .navbar-brand span {
+                color: #fff
+            }
+
+        .nav-links {
+            display: flex;
+            gap: .25rem;
+            list-style: none;
+            flex: 1
+        }
+
+            .nav-links a {
+                color: rgba(255,255,255,.75);
+                text-decoration: none;
+                padding: .5rem 1rem;
+                border-radius: 8px;
+                font-size: .9rem;
+                font-weight: 500;
+                transition: var(--transition)
+            }
+
+                .nav-links a:hover, .nav-links a.active {
+                    background: rgba(212,130,42,.2);
+                    color: var(--amber-light)
+                }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+            margin-left: auto
+        }
+
+        .btn-nav {
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            padding: .5rem 1.1rem;
+            border-radius: 8px;
+            font-size: .875rem;
+            font-weight: 500;
+            text-decoration: none;
+            transition: var(--transition);
+            border: none;
+            cursor: pointer;
+            font-family: inherit
+        }
+
+        .btn-nav-outline {
+            border: 1.5px solid rgba(255,255,255,.2);
+            color: rgba(255,255,255,.85);
+            background: transparent
+        }
+
+            .btn-nav-outline:hover {
+                background: rgba(255,255,255,.08);
+                color: #fff;
+                border-color: rgba(255,255,255,.4)
+            }
+
+        .btn-nav-amber {
+            background: var(--amber);
+            color: #fff
+        }
+
+            .btn-nav-amber:hover {
+                background: var(--amber-light)
+            }
+
+        .cart-badge {
+            background: var(--rust);
+            color: #fff;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: .7rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700
+        }
+
+        .user-menu {
+            position: relative
+        }
+
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--amber);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: .85rem;
+            cursor: pointer;
+            border: 2px solid rgba(255,255,255,.2);
+            transition: var(--transition)
+        }
+
+            .user-avatar:hover {
+                border-color: var(--amber-light)
+            }
+
+        .user-dropdown {
+            position: absolute;
+            right: 0;
+            top: calc(100% + 10px);
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: var(--shadow-lg);
+            min-width: 200px;
+            padding: .5rem;
+            border: 1px solid var(--border);
+            display: none
+        }
+
+        .user-menu:hover .user-dropdown {
+            display: block
+        }
+
+        .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+            padding: .6rem 1rem;
+            border-radius: 8px;
+            color: var(--ink);
+            text-decoration: none;
+            font-size: .875rem;
+            transition: var(--transition)
+        }
+
+            .dropdown-item:hover {
+                background: var(--amber-pale);
+                color: var(--amber)
+            }
+
+        .dropdown-divider {
+            height: 1px;
+            background: var(--border);
+            margin: .4rem 0
+        }
+
+        /* ── ALERTS ── */
+        .alert-container {
+            max-width: 1280px;
+            margin: 1rem auto;
+            padding: 0 2rem
+        }
+
+        .alert {
+            padding: .875rem 1.25rem;
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+            font-size: .9rem;
+            font-weight: 500;
+            animation: slideDown .3s ease
+        }
+
+        @@keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-8px)
+            }
+
+            to {
+                opacity: 1;
+                transform: none
+            }
+        }
+
+        .alert-success {
+            background: #E8F5E9;
+            color: #2E7D32;
+            border: 1px solid #A5D6A7
+        }
+
+        .alert-danger {
+            background: #FFEBEE;
+            color: #C62828;
+            border: 1px solid #EF9A9A
+        }
+
+        /* ── MAIN ── */
+        main {
+            flex: 1
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 2rem
+        }
+
+        /* ── BUTTONS ── */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: .5rem;
+            padding: .7rem 1.5rem;
+            border-radius: var(--radius);
+            font-size: .9rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: var(--transition);
+            border: none;
+            font-family: inherit
+        }
+
+        .btn-primary {
+            background: var(--amber);
+            color: #fff
+        }
+
+            .btn-primary:hover {
+                background: var(--amber-light);
+                transform: translateY(-1px);
+                box-shadow: 0 6px 20px rgba(212,130,42,.35)
+            }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--ink);
+            border: 1.5px solid var(--border)
+        }
+
+            .btn-outline:hover {
+                border-color: var(--amber);
+                color: var(--amber)
+            }
+
+        .btn-danger {
+            background: var(--rust);
+            color: #fff
+        }
+
+            .btn-danger:hover {
+                background: #a03e24
+            }
+
+        .btn-success {
+            background: var(--sage);
+            color: #fff
+        }
+
+        .btn-sm {
+            padding: .45rem 1rem;
+            font-size: .8rem;
+            border-radius: 8px
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            transition: var(--transition);
+            overflow: hidden
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem
+        }
+
+        .form-label {
+            display: block;
+            font-size: .85rem;
+            font-weight: 600;
+            color: var(--ink);
+            margin-bottom: .4rem
+        }
+
+        .form-control {
+            width: 100%;
+            padding: .7rem 1rem;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius);
+            background: #fff;
+            font-size: .9rem;
+            font-family: inherit;
+            color: var(--ink);
+            transition: var(--transition)
+        }
+
+            .form-control:focus {
+                outline: none;
+                border-color: var(--amber);
+                box-shadow: 0 0 0 3px rgba(212,130,42,.15)
+            }
+
+        .section-title {
+            font-family: 'Playfair Display',serif;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--ink)
+        }
+
+        .section-subtitle {
+            color: var(--warm-gray);
+            font-size: 1rem;
+            margin-top: .5rem
+        }
+
+        /* ── FOOTER ── */
+        footer {
+            background: var(--ink);
+            color: rgba(255,255,255,.6);
+            padding: 3rem 0 1.5rem
+        }
+
+        .footer-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 2rem
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 3rem;
+            margin-bottom: 2.5rem
+        }
+
+        .footer-brand {
+            font-family: 'Playfair Display',serif;
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: var(--amber);
+            margin-bottom: .75rem
+        }
+
+        .footer-title {
+            color: #fff;
+            font-weight: 600;
+            font-size: .875rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 1rem
+        }
+
+        .footer-links {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: .5rem
+        }
+
+            .footer-links a {
+                color: rgba(255,255,255,.6);
+                text-decoration: none;
+                font-size: .875rem;
+                transition: var(--transition)
+            }
+
+                .footer-links a:hover {
+                    color: var(--amber-light)
+                }
+
+        .footer-bottom {
+            border-top: 1px solid rgba(255,255,255,.1);
+            padding-top: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: .8rem
+        }
+
+        @@media(max-width:768px) {
+            .footer-grid {
+                grid-template-columns: 1fr
+            }
+
+            .navbar-inner {
+                padding: 0 1rem
+            }
+
+            .container {
+                padding: 0 1rem
+            }
+
+            .nav-links {
+                display: none
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <!-- asp-area="" quan trọng: thoát khỏi area Admin nếu đang ở trong -->
+            <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                📚 Book<span>Verse</span>
+            </a>
+            <ul class="nav-links">
+                <li><a asp-area="" asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                <li><a asp-area="" asp-controller="Books" asp-action="Index">Sách</a></li>
+                <li><a asp-area="" asp-controller="Books" asp-action="Index" asp-route-categoryId="1">Văn học</a></li>
+                <li><a asp-area="" asp-controller="Books" asp-action="Index" asp-route-categoryId="2">Kỹ năng</a></li>
+                <li><a asp-area="" asp-controller="Books" asp-action="Index" asp-route-categoryId="3">Công nghệ</a></li>
+            </ul>
+            <div class="nav-actions">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <!-- asp-area="" bắt buộc để tránh route /Admin/Cart/AddToCart -->
+                    <a asp-area="" asp-controller="Cart" asp-action="Index" class="btn-nav btn-nav-outline">
+                        <i class="fas fa-shopping-cart"></i> Giỏ hàng
+                        @if ((ViewBag.CartCount ?? 0) > 0)
+                        {
+                            <span class="cart-badge">@ViewBag.CartCount</span>
+                        }
+                    </a>
+                    <div class="user-menu">
+                        <div class="user-avatar">
+                            @(User.Identity.Name?.Substring(0, 1).ToUpper() ?? "U")
+                        </div>
+                        <div class="user-dropdown">
+                            <div style="padding:.75rem 1rem .5rem;border-bottom:1px solid var(--border);margin-bottom:.4rem">
+                                <div style="font-weight:600;font-size:.85rem;color:var(--ink)">@User.Identity.Name</div>
+                                @if (User.IsInRole("Admin"))
+                                {
+                                    <span style="display:inline-block;margin-top:.25rem;background:var(--amber-pale);color:var(--amber);font-size:.72rem;font-weight:700;padding:.15rem .6rem;border-radius:6px">Admin</span>
+                                }
+                            </div>
+                            <a class="dropdown-item" asp-area="" asp-controller="Order" asp-action="MyOrders">
+                                <i class="fas fa-box" style="color:var(--amber)"></i> Đơn hàng của tôi
+                            </a>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <a class="dropdown-item" asp-area="Admin" asp-controller="Admin" asp-action="Index">
+                                    <i class="fas fa-cog" style="color:var(--sage)"></i> Quản trị Admin
+                                </a>
+                            }
+                            <div class="dropdown-divider"></div>
+                            <form asp-area="Identity" asp-page="/Account/Logout" method="post">
+                                <button type="submit" class="dropdown-item" style="width:100%;background:none;text-align:left;border:none;cursor:pointer;font-family:inherit">
+                                    <i class="fas fa-sign-out-alt" style="color:var(--rust)"></i> Đăng xuất
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <a asp-area="Identity" asp-page="/Account/Login" class="btn-nav btn-nav-outline">
+                        <i class="fas fa-sign-in-alt"></i> Đăng nhập
+                    </a>
+                    <a asp-area="Identity" asp-page="/Account/Register" class="btn-nav btn-nav-amber">
+                        <i class="fas fa-user-plus"></i> Đăng ký
+                    </a>
+                }
+            </div>
+        </div>
+    </nav>
+
+    <div class="alert-container">
+        @if (TempData["Message"] != null)
+        {
+            <div class="alert alert-success">
+                <i class="fas fa-check-circle"></i> @TempData["Message"]
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger">
+                <i class="fas fa-exclamation-circle"></i> @TempData["Error"]
+            </div>
+        }
+    </div>
+
+    <main>
+        @RenderBody()
+    </main>
+
+    <footer>
+        <div class="footer-inner">
+            <div class="footer-grid">
+                <div>
+                    <div class="footer-brand">📚 BookVerse</div>
+                    <p style="font-size:.875rem;line-height:1.7">Thiên đường sách của bạn — nơi mỗi trang sách mở ra một thế giới mới.</p>
+                </div>
+                <div>
+                    <div class="footer-title">Danh mục</div>
+                    <ul class="footer-links">
+                        <li><a asp-area="" asp-controller="Books" asp-action="Index" asp-route-categoryId="1">Văn học</a></li>
+                        <li><a asp-area="" asp-controller="Books" asp-action="Index" asp-route-categoryId="2">Kỹ năng sống</a></li>
+                        <li><a asp-area="" asp-controller="Books" asp-action="Index" asp-route-categoryId="3">Công nghệ</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <div class="footer-title">Hỗ trợ</div>
+                    <ul class="footer-links">
+                        <li><a href="#">Chính sách đổi trả</a></li>
+                        <li><a href="#">Hướng dẫn mua hàng</a></li>
+                        <li><a asp-area="" asp-controller="Order" asp-action="MyOrders">Theo dõi đơn hàng</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <div class="footer-title">Tài khoản</div>
+                    <ul class="footer-links">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li><a asp-area="" asp-controller="Order" asp-action="MyOrders">Đơn hàng của tôi</a></li>
+                            <li><a asp-area="" asp-controller="Cart" asp-action="Index">Giỏ hàng</a></li>
+                            <li>
+                                <a class="dropdown-item" asp-area="" asp-controller="Profile" asp-action="Index">
+                                    <i class="fas fa-user-circle" style="color:var(--amber)"></i> Trang cá nhân
+                                </a>
+                                <a class="dropdown-item" asp-area="" asp-controller="Wishlist" asp-action="Index">
+                                    <i class="fas fa-heart" style="color:var(--rust)"></i> Sách yêu thích
+                                </a>
+                            </li>
+                        }
+                        else
+                        {
+                            <li><a asp-area="Identity" asp-page="/Account/Login">Đăng nhập</a></li>
+                            <li><a asp-area="Identity" asp-page="/Account/Register">Đăng ký</a></li>
+                        }
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <span>&copy; 2024 BookVerse — Đồ án Design Patterns</span>
+                <span>Made with ❤️ by IT Student</span>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        setTimeout(() => {
+            document.querySelectorAll('.alert').forEach(el => {
+                el.style.transition = 'opacity .5s';
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 500);
+            });
+        }, 4000);
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

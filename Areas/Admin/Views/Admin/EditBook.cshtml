@@ -1,0 +1,65 @@
+﻿@model BookStoreApp.Models.Book
+@{
+    ViewData["Title"] = "Sửa sách";
+    
+    var categories = ViewBag.Categories as IEnumerable<BookStoreApp.Models.Category>
+                     ?? new List<BookStoreApp.Models.Category>();
+}
+
+<div style="max-width:600px">
+    <div style="margin-bottom:1.5rem;display:flex;align-items:center;gap:.75rem">
+        <a asp-area="Admin" asp-controller="Admin" asp-action="Books"
+           class="btn btn-outline btn-sm"><i class="fas fa-arrow-left"></i> Quay lại</a>
+        <h2 style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:900;color:var(--ink)">
+            Sửa sách #@Model.Id
+        </h2>
+    </div>
+
+    <div style="background:#fff;border-radius:16px;border:1px solid var(--border);padding:2rem">
+        <form asp-area="Admin" asp-controller="Admin" asp-action="EditBook" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Id" value="@Model.Id" />
+            <input type="hidden" name="CreatedAt" value="@Model.CreatedAt.ToString("o")" />
+
+            <div class="form-group">
+                <label class="form-label">Tên sách *</label>
+                <input type="text" name="Title" class="form-control" value="@Model.Title" required />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Tác giả *</label>
+                <input type="text" name="Author" class="form-control" value="@Model.Author" required />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Danh mục</label>
+                <select name="CategoryId" class="form-control">
+                    @foreach (var cat in categories)
+                    {
+                        <option value="@cat.Id" @@(Model.CategoryId == cat.Id ? "selected" : "")>@cat.Name</option>
+                    }
+                </select>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+                <div class="form-group">
+                    <label class="form-label">Giá (đ) *</label>
+                    <input type="number" name="Price" class="form-control" value="@Model.Price" required min="0" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tồn kho</label>
+                    <input type="number" name="Stock" class="form-control" value="@Model.Stock" min="0" />
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Mô tả</label>
+                <textarea name="Description" class="form-control" rows="4">@Model.Description</textarea>
+            </div>
+            <div style="display:flex;gap:.75rem;margin-top:1.5rem">
+                <button type="submit" class="btn btn-primary" style="flex:1;justify-content:center">
+                    <i class="fas fa-save"></i> Lưu thay đổi
+                </button>
+                <a asp-area="Admin" asp-controller="Admin" asp-action="Books" class="btn btn-outline">
+                    Hủy
+                </a>
+            </div>
+        </form>
+    </div>
+</div>

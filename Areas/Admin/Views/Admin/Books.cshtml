@@ -1,0 +1,279 @@
+﻿@model IEnumerable<BookStoreApp.Models.Book>
+@{
+    ViewData["Title"] = "Quản lý sách";
+
+    var categories = ViewBag.Categories as IEnumerable<BookStoreApp.Models.Category>
+                     ?? new List<BookStoreApp.Models.Category>();
+}
+
+<style>
+    .books-admin-grid {
+        display: grid;
+        grid-template-columns: 1fr 340px;
+        gap: 1.5rem;
+        align-items: start
+    }
+
+    .card-head {
+        padding: 1.25rem 1.5rem;
+        border-bottom: 1px solid var(--border);
+        font-weight: 700;
+        font-size: .95rem;
+        color: var(--ink);
+        display: flex;
+        align-items: center;
+        gap: .5rem
+    }
+
+        .card-head i {
+            color: var(--amber)
+        }
+
+    .card-body {
+        padding: 1.5rem
+    }
+
+    .book-thumb {
+        width: 44px;
+        height: 56px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        flex-shrink: 0
+    }
+
+    .table-search {
+        padding: .5rem 1rem;
+        border: 1.5px solid var(--border);
+        border-radius: 8px;
+        font-size: .8rem;
+        font-family: inherit;
+        outline: none;
+        width: 220px
+    }
+
+        .table-search:focus {
+            border-color: var(--amber)
+        }
+</style>
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem">
+    <div>
+        <h2 style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:900;color:var(--ink)">Quản lý sách</h2>
+        <p style="color:var(--muted);font-size:.85rem;margin-top:.2rem">@(Model?.Count() ?? 0) cuốn sách trong kho</p>
+    </div>
+    <div style="display:flex;gap:.75rem">
+        <a asp-area="Admin" asp-controller="Admin" asp-action="CloneBook" asp-route-templateKey="tech"
+           class="btn btn-outline">
+            <i class="fas fa-copy"></i> Clone Tech template
+        </a>
+        <a asp-area="Admin" asp-controller="Admin" asp-action="CloneBook" asp-route-templateKey="novel"
+           class="btn btn-outline">
+            <i class="fas fa-copy"></i> Clone Novel template
+        </a>
+    </div>
+</div>
+
+<div class="books-admin-grid">
+    <!-- Bảng sách -->
+    <div class="table-card">
+        <div style="padding:1rem 1.5rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.75rem">
+            <div style="font-weight:700;font-size:.9rem;color:var(--ink)">📚 Danh sách sách</div>
+            <!-- Tìm kiếm trong trang -->
+            <form asp-area="Admin" asp-controller="Admin" asp-action="Books" method="get" style="display:flex;gap:.5rem">
+                <input type="text" name="search" placeholder="🔍 Tìm nhanh..." class="table-search" value="@ViewBag.Search" />
+                <button type="submit" class="btn btn-outline btn-sm"><i class="fas fa-search"></i></button>
+            </form>
+        </div>
+        <div style="overflow-x:auto">
+            <table id="bookTable">
+                <thead>
+                    <tr>
+                        <th style="width:50px">ID</th>
+                        <th>Sách</th>
+                        <th>Danh mục</th>
+                        <th>Ảnh</th>
+                        <th>Giá</th>
+                        <th>Tồn kho</th>
+                        <th style="width:160px">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model?.Any() == true)
+                    {
+                        var bgColors = new[] { "#FFF3E0", "#E8F5E9", "#EDE7F6", "#E3F2FD", "#FCE4EC", "#F3E5F5" };
+                        var emojis = new[] { "📘", "📗", "📕", "📙", "📓", "📒" };
+                        int i = 0;
+                        @foreach (var book in Model)
+                        {
+                            var ci = i % 6;
+                            <tr>
+                                <td style="color:var(--muted);font-size:.8rem">#@book.Id</td>
+                                <td>
+                                    <div style="display:flex;align-items:center;gap:.75rem">
+                                        <div class="book-thumb" style="background:@bgColors[ci]">
+                                            @if (!string.IsNullOrEmpty(book.ImageUrl))
+                                            {
+                                                <img src="@book.ImageUrl"
+                                                     style="width:100%;height:100%;object-fit:cover;border-radius:8px;"
+                                                     onerror="this.style.display='none'" />
+                                            }
+                                            else
+                                            {
+                                                @emojis[ci]
+                                            }
+                                        </div>
+                                        <div>
+                                            <div style="font-weight:600;font-size:.875rem;color:var(--ink)">@book.Title</div>
+                                            <div style="font-size:.75rem;color:var(--muted)">@book.Author</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="badge badge-amber">@book.Category?.Name</span></td>
+                                <td style="font-weight:700;color:var(--amber)">@book.Price.ToString("N0")đ</td>
+                                <td>
+                                    @if (book.Stock > 20)
+                                    {
+                                        <span class="badge badge-green">✅ @book.Stock</span>
+                                    }
+                                    else if (book.Stock > 0)
+                                    {
+                                        <span class="badge badge-amber">⚠️ @book.Stock</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-red">❌ Hết</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div style="display:flex;gap:.4rem">
+                                        <!-- Xem trang sách (user side) -->
+                                        <a href="@Url.Action("Details","Books",new{id=book.Id,area=""})"
+                                           class="btn btn-outline btn-sm" target="_blank" title="Xem">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <!-- Sửa sách -->
+                                        <a asp-area="Admin" asp-controller="Admin" asp-action="EditBook"
+                                           asp-route-id="@book.Id"
+                                           class="btn btn-sm" style="background:#EFF6FF;color:#1D4ED8;border:1.5px solid #BFDBFE"
+                                           title="Sửa">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <!-- Xóa sách -->
+                                        <form asp-area="Admin" asp-controller="Admin" asp-action="DeleteBook"
+                                              method="post" style="display:inline"
+                                              onsubmit="return confirm('Xóa sách \'@book.Title\'?')">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@book.Id" />
+                                            <button type="submit"
+                                                    class="btn btn-sm" style="background:#FEF2F2;color:var(--rust);border:1.5px solid #FECACA"
+                                                    title="Xóa">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            i++;
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" style="text-align:center;padding:3rem;color:var(--muted)">
+                                📭 Chưa có sách nào
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Form thêm sách mới -->
+    <div style="background:#fff;border-radius:16px;border:1px solid var(--border);overflow:hidden;position:sticky;top:80px">
+        <div class="card-head">
+            <i class="fas fa-plus-circle"></i>
+            @(ViewBag.IsClone == true ? "Clone sách (Prototype)" : "Thêm sách mới")
+        </div>
+        <div class="card-body">
+            @if (ViewBag.IsClone == true)
+            {
+                <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:9px;padding:.75rem;margin-bottom:1rem;font-size:.75rem;color:#92400E">
+                    <strong>📋 Prototype Pattern:</strong> Form đã được điền sẵn từ template. Chỉnh sửa rồi nhấn Thêm.
+                </div>
+            }
+            <form asp-area="Admin" asp-controller="Admin" asp-action="AddBook" method="post">
+                @Html.AntiForgeryToken()
+                <div class="form-group">
+                    <label class="form-label">Tên sách *</label>
+                    <input type="text" name="Title" class="form-control" placeholder="Clean Code..."
+                           value="@(ViewData.Model as BookStoreApp.Models.Book)?.Title" required />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tác giả *</label>
+                    <input type="text" name="Author" class="form-control" placeholder="Robert C. Martin"
+                           value="@(ViewData.Model as BookStoreApp.Models.Book)?.Author" required />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Danh mục</label>
+                    <select name="CategoryId" class="form-control">
+                        @foreach (var cat in categories)
+                        {
+                            <option value="@cat.Id">@cat.Name</option>
+                        }
+                    </select>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+                    <div class="form-group">
+                        <label class="form-label">Link ảnh sách</label>
+                        <input type="text" id="imageInput" name="ImageUrl"
+                               class="form-control" placeholder="Dán link ảnh (https://...)" />
+
+                        <!-- Preview ảnh -->
+                        <div style="margin-top:10px;text-align:center">
+                            <img id="previewImage"
+                                 src="https://via.placeholder.com/100x140?text=No+Image"
+                                 style="width:100px;height:140px;object-fit:cover;border-radius:10px;" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Giá (đ) *</label>
+                        <input type="number" name="Price" class="form-control" placeholder="120000"
+                               value="@(ViewData.Model as BookStoreApp.Models.Book)?.Price" required min="0" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Tồn kho</label>
+                        <input type="number" name="Stock" class="form-control"
+                               value="@((ViewData.Model as BookStoreApp.Models.Book)?.Stock ?? 50)" min="0" />
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Mô tả</label>
+                    <textarea name="Description" class="form-control" rows="3"
+                              placeholder="Mô tả sách...">@(ViewData.Model as BookStoreApp.Models.Book)?.Description</textarea>
+                </div>
+                <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:9px;padding:.75rem;margin-bottom:1rem;font-size:.75rem;color:#92400E">
+                    <strong>🛡️ Proxy Pattern:</strong> Hệ thống sẽ kiểm tra quyền Admin trước khi lưu.
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">
+                    <i class="fas fa-plus"></i> Thêm sách
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+    document.getElementById("imageInput").addEventListener("input", function() {
+        var url = this.value;
+        var img = document.getElementById("previewImage");
+
+        if (url) {
+            img.src = url;
+        } else {
+            img.src = "https://via.placeholder.com/100x140?text=No+Image";
+        }
+    });
+</script>

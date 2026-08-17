@@ -1,0 +1,289 @@
+﻿@model IEnumerable<BookStoreApp.Models.Order>
+@{
+    ViewData["Title"] = "Đơn hàng của tôi";
+    var reviewedIds = ViewBag.ReviewedBookIds as HashSet<int> ?? new HashSet<int>();
+}
+<style>
+    .orders-page {
+        max-width: 900px;
+        margin: 2.5rem auto;
+        padding: 0 2rem
+    }
+
+    .page-h {
+        font-family: 'Playfair Display',serif;
+        font-size: 2rem;
+        font-weight: 900;
+        color: var(--ink);
+        margin-bottom: 2rem
+    }
+
+    .order-card {
+        background: #fff;
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        margin-bottom: 1.25rem;
+        overflow: hidden;
+        transition: box-shadow .2s
+    }
+
+        .order-card:hover {
+            box-shadow: var(--shadow)
+        }
+
+    .order-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem 1.5rem;
+        background: #faf8f5;
+        border-bottom: 1px solid var(--border);
+        flex-wrap: wrap;
+        gap: .5rem
+    }
+
+    .order-id {
+        font-weight: 800;
+        color: var(--ink);
+        font-size: .95rem
+    }
+
+    .order-date {
+        font-size: .75rem;
+        color: var(--warm-gray)
+    }
+
+    .s-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: .3rem;
+        padding: .22rem .75rem;
+        border-radius: 100px;
+        font-size: .72rem;
+        font-weight: 700
+    }
+
+    .s-pending {
+        background: #FFF3E0;
+        color: #E65100
+    }
+
+    .s-confirmed {
+        background: #E3F2FD;
+        color: #1565C0
+    }
+
+    .s-shipped {
+        background: #EDE7F6;
+        color: #4527A0
+    }
+
+    .s-delivered {
+        background: #E8F5E9;
+        color: #2E7D32
+    }
+
+    .s-cancelled {
+        background: #FFEBEE;
+        color: #B71C1C
+    }
+
+    .order-body {
+        padding: 1.25rem 1.5rem
+    }
+
+    .order-items {
+        display: flex;
+        flex-direction: column;
+        gap: .5rem;
+        margin: .75rem 0 1rem
+    }
+
+    .order-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: var(--amber-pale);
+        border-radius: 10px;
+        padding: .55rem .875rem;
+        gap: 1rem;
+        flex-wrap: wrap
+    }
+
+    .item-name {
+        display: flex;
+        align-items: center;
+        gap: .45rem;
+        font-size: .82rem;
+        font-weight: 600;
+        color: var(--ink);
+        flex: 1
+    }
+
+    .item-qty {
+        font-size: .72rem;
+        color: var(--warm-gray)
+    }
+
+    .btn-review-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: .3rem;
+        padding: .3rem .75rem;
+        border-radius: 7px;
+        font-size: .75rem;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+        text-decoration: none;
+        transition: all .2s;
+        border: none
+    }
+
+    .btn-review-go {
+        background: #FFFBEB;
+        color: #92400E;
+        border: 1.5px solid #FDE68A
+    }
+
+        .btn-review-go:hover {
+            background: #FDE68A
+        }
+
+    .btn-reviewed {
+        background: #ECFDF5;
+        color: #065F46;
+        border: 1.5px solid #A7F3D0;
+        cursor: default
+    }
+
+    .order-footer {
+        display: flex;
+        gap: .5rem;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        padding-top: .75rem;
+        border-top: 1px solid var(--border);
+        margin-top: .25rem
+    }
+
+    .order-total {
+        font-family: 'Playfair Display',serif;
+        font-size: 1.2rem;
+        font-weight: 900;
+        color: var(--amber)
+    }
+
+    .empty-orders {
+        text-align: center;
+        padding: 5rem 2rem;
+        background: #fff;
+        border-radius: 20px;
+        border: 1px solid var(--border)
+    }
+</style>
+
+<div class="orders-page">
+    <h1 class="page-h">📦 Đơn hàng của tôi</h1>
+    @if (!Model.Any())
+    {
+        <div class="empty-orders">
+            <div style="font-size:4rem;opacity:.35;margin-bottom:1rem">📭</div>
+            <h3 style="font-family:'Playfair Display',serif;margin-bottom:.5rem">Chưa có đơn hàng nào</h3>
+            <a asp-area="" asp-controller="Books" asp-action="Index" class="btn btn-primary" style="margin-top:1rem">
+                <i class="fas fa-book-open"></i> Khám phá sách
+            </a>
+        </div>
+    }
+    else
+    {
+        @foreach (var order in Model)
+        {
+            var (sc, st) = order.Status switch
+            {
+                BookStoreApp.Models.OrderStatus.Pending => ("s-pending", "⏳ Đang xử lý"),
+                BookStoreApp.Models.OrderStatus.Confirmed => ("s-confirmed", "✅ Đã xác nhận"),
+                BookStoreApp.Models.OrderStatus.Shipped => ("s-shipped", "🚚 Đang giao"),
+                BookStoreApp.Models.OrderStatus.Delivered => ("s-delivered", "🎉 Đã giao"),
+                BookStoreApp.Models.OrderStatus.Cancelled => ("s-cancelled", "❌ Đã hủy"),
+                _ => ("s-pending", "?")
+            };
+            bool canCancel = order.Status == BookStoreApp.Models.OrderStatus.Pending
+            || order.Status == BookStoreApp.Models.OrderStatus.Confirmed;
+            bool isDelivered = order.Status == BookStoreApp.Models.OrderStatus.Delivered;
+
+            <div class="order-card">
+                <div class="order-head">
+                    <div>
+                        <div class="order-id">Đơn hàng #@order.Id</div>
+                        <div class="order-date">@order.OrderDate.ToString("dd/MM/yyyy HH:mm")</div>
+                    </div>
+                    <span class="s-pill @sc">@st</span>
+                </div>
+                <div class="order-body">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem">
+                        <div style="flex:1">
+                            <div style="font-size:.75rem;color:var(--warm-gray);margin-bottom:.3rem">📍 Địa chỉ giao hàng</div>
+                            <div style="font-size:.855rem;color:var(--ink);margin-bottom:.75rem">@(order.ShippingAddress ?? "—")</div>
+                            @if (order.OrderDetails?.Any() == true)
+                            {
+                                <div style="font-size:.72rem;color:var(--warm-gray);margin-bottom:.35rem">📚 Sản phẩm</div>
+                                <div class="order-items">
+                                    @foreach (var d in order.OrderDetails)
+                                    {
+                                        bool reviewed = reviewedIds.Contains(d.BookId);
+                                        <div class="order-item">
+                                            <div class="item-name">
+                                                📚 @d.Book?.Title
+                                                <span class="item-qty">x@d.Quantity</span>
+                                            </div>
+                                            @if (isDelivered)
+                                            {
+                                                @if (reviewed)
+                                                {
+                                                    <span class="btn-review-pill btn-reviewed"><i class="fas fa-check"></i> Đã đánh giá</span>
+                                                }
+                                                else
+                                                {
+                                                    <a asp-area="" asp-controller="Review" asp-action="Create"
+                                                       asp-route-orderId="@order.Id" asp-route-bookId="@d.BookId"
+                                                       class="btn-review-pill btn-review-go">
+                                                        <i class="fas fa-star"></i> Đánh giá
+                                                    </a>
+                                                }
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                        <div style="text-align:right;flex-shrink:0">
+                            <div style="font-size:.75rem;color:var(--warm-gray);margin-bottom:.2rem">Tổng tiền</div>
+                            <div class="order-total">@order.TotalAmount.ToString("N0")đ</div>
+                        </div>
+                    </div>
+
+                    <div class="order-footer">
+                        <!-- Nút hủy đơn — chỉ hiện khi Pending hoặc Confirmed -->
+                        @if (canCancel)
+                        {
+                            <form asp-area="" asp-controller="Order" asp-action="CancelOrder" method="post"
+                                  onsubmit="return confirm('Bạn có chắc muốn hủy đơn hàng #@order.Id?')">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="orderId" value="@order.Id" />
+                                <button type="submit" class="btn btn-sm"
+                                        style="background:#FEF2F2;color:var(--rust);border:1.5px solid #FECACA">
+                                    <i class="fas fa-times-circle"></i> Hủy đơn
+                                </button>
+                            </form>
+                        }
+                        <a asp-area="" asp-controller="Order" asp-action="OrderSuccess"
+                           asp-route-id="@order.Id" class="btn btn-outline btn-sm">
+                            <i class="fas fa-eye"></i> Chi tiết
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>

@@ -1,0 +1,522 @@
+﻿@model List<BookStoreApp.Models.CartItem>
+@{
+    ViewData["Title"] = "Giỏ hàng";
+    var config = BookStoreApp.Patterns.Singleton.ShopConfiguration.Instance;
+    var total = Model?.Sum(c => c.Subtotal) ?? 0;
+    var shipping = config.CalculateShipping(total);
+    var grandTotal = total + shipping;
+}
+
+<style>
+    .cart-page {
+        max-width: 1280px;
+        margin: 3rem auto;
+        padding: 0 2rem
+    }
+
+    .cart-grid {
+        display: grid;
+        grid-template-columns: 1fr 360px;
+        gap: 2rem;
+        align-items: start
+    }
+
+    .cart-page-title {
+        font-family: 'Playfair Display',serif;
+        font-size: 2rem;
+        font-weight: 900;
+        color: var(--ink);
+        margin-bottom: 2rem;
+        display: flex;
+        align-items: center;
+        gap: .75rem
+    }
+
+    .cart-count-tag {
+        background: var(--amber);
+        color: #fff;
+        border-radius: 100px;
+        padding: .2rem .75rem;
+        font-size: .9rem;
+        font-family: 'DM Sans',sans-serif
+    }
+
+    .cart-items-card {
+        background: #fff;
+        border-radius: 20px;
+        border: 1px solid var(--border);
+        overflow: hidden
+    }
+
+    .cart-header-row {
+        display: grid;
+        grid-template-columns: 3fr 1fr 1fr 1fr 40px;
+        gap: 1rem;
+        padding: 1rem 1.5rem;
+        background: #f9f6f2;
+        font-size: .72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+        color: var(--warm-gray);
+        border-bottom: 1px solid var(--border)
+    }
+
+    .cart-item-row {
+        display: grid;
+        grid-template-columns: 3fr 1fr 1fr 1fr 40px;
+        gap: 1rem;
+        padding: 1.25rem 1.5rem;
+        border-bottom: 1px solid var(--border);
+        align-items: center;
+        transition: background .2s
+    }
+
+        .cart-item-row:last-child {
+            border-bottom: none
+        }
+
+        .cart-item-row:hover {
+            background: #fdfbf8
+        }
+
+    .cart-book-info {
+        display: flex;
+        align-items: center;
+        gap: 1rem
+    }
+
+    .cart-book-thumb {
+        width: 52px;
+        height: 68px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.75rem;
+        flex-shrink: 0
+    }
+
+    .cart-book-title {
+        font-family: 'Playfair Display',serif;
+        font-weight: 700;
+        font-size: .9rem;
+        color: var(--ink);
+        margin-bottom: .2rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden
+    }
+
+    .cart-unit-price {
+        font-weight: 600;
+        color: var(--warm-gray);
+        font-size: .875rem;
+        text-align: center
+    }
+
+    .cart-subtotal {
+        font-weight: 700;
+        color: var(--amber);
+        font-size: .95rem;
+        text-align: right
+    }
+
+    .cart-qty {
+        display: flex;
+        align-items: center;
+        border: 1.5px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+        width: fit-content;
+        margin: 0 auto
+    }
+
+    .cart-qty-btn {
+        width: 30px;
+        height: 30px;
+        border: none;
+        background: #f5f5f5;
+        cursor: pointer;
+        font-size: .9rem;
+        transition: background .2s;
+        color: var(--ink)
+    }
+
+        .cart-qty-btn:hover {
+            background: var(--amber-pale)
+        }
+
+    .cart-qty-num {
+        width: 36px;
+        height: 30px;
+        border: none;
+        text-align: center;
+        font-size: .85rem;
+        font-weight: 600;
+        color: var(--ink);
+        font-family: inherit
+    }
+
+    .btn-remove {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        border: 1px solid #fce4e4;
+        background: #fff;
+        color: var(--rust);
+        cursor: pointer;
+        font-size: .8rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all .2s
+    }
+
+        .btn-remove:hover {
+            background: var(--rust);
+            color: #fff
+        }
+
+    .cart-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.1rem 1.5rem;
+        background: #fdfbf8;
+        border-top: 1px solid var(--border)
+    }
+
+    .continue-link {
+        color: var(--amber);
+        text-decoration: none;
+        font-size: .875rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: .4rem
+    }
+
+        .continue-link:hover {
+            color: var(--amber-light)
+        }
+
+    .summary-card {
+        background: #fff;
+        border-radius: 20px;
+        border: 1px solid var(--border);
+        overflow: hidden;
+        position: sticky;
+        top: 90px
+    }
+
+    .summary-header {
+        padding: 1.25rem 1.5rem;
+        border-bottom: 1px solid var(--border);
+        font-family: 'Playfair Display',serif;
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--ink)
+    }
+
+    .summary-body {
+        padding: 1.5rem
+    }
+
+    .summary-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: .55rem 0;
+        font-size: .875rem;
+        color: var(--warm-gray)
+    }
+
+        .summary-row.total {
+            border-top: 2px solid var(--border);
+            margin-top: .5rem;
+            padding-top: 1rem;
+            font-size: 1rem;
+            color: var(--ink);
+            font-weight: 700
+        }
+
+    .summary-total-price {
+        font-family: 'Playfair Display',serif;
+        font-size: 1.5rem;
+        font-weight: 900;
+        color: var(--amber)
+    }
+
+    .ship-progress {
+        background: #f5f5f5;
+        border-radius: 6px;
+        height: 6px;
+        margin: .75rem 0 .4rem;
+        overflow: hidden
+    }
+
+    .ship-progress-bar {
+        height: 100%;
+        border-radius: 6px;
+        background: linear-gradient(90deg,var(--amber),var(--amber-light));
+        transition: width .5s ease
+    }
+
+    .promo-row {
+        display: flex;
+        gap: .5rem;
+        margin: 1rem 0
+    }
+
+    .promo-input {
+        flex: 1;
+        padding: .55rem .9rem;
+        border: 1.5px solid var(--border);
+        border-radius: 8px;
+        font-size: .845rem;
+        font-family: inherit;
+        color: var(--ink)
+    }
+
+        .promo-input:focus {
+            outline: none;
+            border-color: var(--amber)
+        }
+
+    .promo-btn {
+        padding: .55rem 1rem;
+        border: none;
+        border-radius: 8px;
+        background: var(--ink);
+        color: #fff;
+        cursor: pointer;
+        font-size: .8rem;
+        font-family: inherit;
+        font-weight: 600;
+        transition: background .2s
+    }
+
+        .promo-btn:hover {
+            background: #2d2420
+        }
+
+    .empty-cart {
+        text-align: center;
+        padding: 5rem 2rem;
+        background: #fff;
+        border-radius: 20px;
+        border: 1px solid var(--border)
+    }
+
+    @@media(max-width:1024px) {
+        .cart-grid {
+            grid-template-columns: 1fr
+        }
+
+        .summary-card {
+            position: static
+        }
+
+        .cart-header-row {
+            display: none
+        }
+
+        .cart-item-row {
+            grid-template-columns: 1fr;
+            gap: .75rem
+        }
+    }
+</style>
+
+<div class="cart-page">
+    <h1 class="cart-page-title">
+        <i class="fas fa-shopping-cart" style="color:var(--amber)"></i>
+        Giỏ hàng của tôi
+        @if (Model?.Any() == true)
+        {
+            <span class="cart-count-tag">@Model.Count</span>
+        }
+    </h1>
+
+    @if (!Model?.Any() ?? true)
+    {
+        <div class="empty-cart">
+            <div style="font-size:5rem;opacity:.35;margin-bottom:1.5rem">🛒</div>
+            <h2 style="font-family:'Playfair Display',serif;margin-bottom:.75rem">Giỏ hàng trống</h2>
+            <p style="color:var(--warm-gray);margin-bottom:2rem">Bạn chưa thêm sách nào vào giỏ hàng.</p>
+            <!-- asp-area="" bắt buộc -->
+            <a asp-area="" asp-controller="Books" asp-action="Index" class="btn btn-primary">
+                <i class="fas fa-book-open"></i> Khám phá sách ngay
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="cart-grid">
+            <!-- CART ITEMS -->
+            <div>
+                <div class="cart-items-card">
+                    <div class="cart-header-row">
+                        <span>Sản phẩm</span>
+                        <span style="text-align:center">Đơn giá</span>
+                        <span style="text-align:center">Số lượng</span>
+                        <span style="text-align:right">Thành tiền</span>
+                        <span></span>
+                    </div>
+
+                    @{
+                        var bgColors = new[] { "#FFF3E0", "#E8F5E9", "#EDE7F6", "#E3F2FD", "#FCE4EC", "#F3E5F5", "#E0F7FA", "#FFF8E1" };
+                        var emojis = new[] { "📘", "📗", "📕", "📙", "📓", "📒", "📔", "📃" };
+                        int idx = 0;
+                    }
+                    @foreach (var item in Model!)
+                    {
+                        var ci = idx % 8;
+                        <div class="cart-item-row">
+                            <!-- Book info -->
+                            <div class="cart-book-info">
+                                <div class="cart-book-thumb" style="background:@bgColors[ci]">
+                                    @emojis[ci]
+                                </div>
+                                <div>
+                                    <div class="cart-book-title">@item.Title</div>
+                                    <div style="font-size:.75rem;color:var(--warm-gray)">
+                                        @item.Price.ToString("N0")đ / cuốn
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Unit price -->
+                            <div class="cart-unit-price">@item.Price.ToString("N0")đ</div>
+
+                            <!-- Qty — dùng form Update -->
+                            <div>
+                                <form asp-area="" asp-controller="Cart" asp-action="UpdateQuantity"
+                                      method="post" style="display:flex;justify-content:center">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="bookId" value="@item.BookId" />
+                                    <div class="cart-qty">
+                                        <button type="submit" name="quantity" value="@(item.Quantity - 1)"
+                                                class="cart-qty-btn">
+                                            −
+                                        </button>
+                                        <span class="cart-qty-num">@item.Quantity</span>
+                                        <button type="submit" name="quantity" value="@(item.Quantity + 1)"
+                                                class="cart-qty-btn">
+                                            +
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- Subtotal -->
+                            <div class="cart-subtotal">@item.Subtotal.ToString("N0")đ</div>
+
+                            <!-- Remove -->
+                            <form asp-area="" asp-controller="Cart" asp-action="RemoveFromCart" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="bookId" value="@item.BookId" />
+                                <button type="submit" class="btn-remove" title="Xóa">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                        idx++;
+                    }
+
+                    <div class="cart-footer">
+                        <a asp-area="" asp-controller="Books" asp-action="Index" class="continue-link">
+                            <i class="fas fa-arrow-left"></i> Tiếp tục mua sắm
+                        </a>
+                        <form asp-area="" asp-controller="Cart" asp-action="ClearCart" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-outline btn-sm"
+                                    onclick="return confirm('Xóa toàn bộ giỏ hàng?')">
+                                <i class="fas fa-trash-alt"></i> Xóa giỏ hàng
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ORDER SUMMARY -->
+            <div class="summary-card">
+                <div class="summary-header">📋 Tóm tắt đơn hàng</div>
+                <div class="summary-body">
+                    <!-- Ship progress -->
+                    @{
+                        var threshold = config.FreeShippingThreshold;
+                        var progress = (double)(total / threshold * 100);
+                        if (progress > 100) progress = 100;
+                        var remaining = threshold - total;
+                    }
+                    @if (total < threshold)
+                    {
+                        <div style="font-size:.78rem;color:var(--warm-gray);margin-bottom:.35rem">
+                            Mua thêm <strong style="color:var(--amber)">@remaining.ToString("N0")đ</strong>
+                            để được miễn phí ship 🚚
+                        </div>
+                        <div class="ship-progress">
+                            <div class="ship-progress-bar" style="width:@((int)progress)%"></div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div style="text-align:center;margin-bottom:.75rem">
+                            <span style="display:inline-flex;align-items:center;gap:.3rem;background:#E8F5E9;color:var(--sage);padding:.2rem .75rem;border-radius:100px;font-size:.75rem;font-weight:700">
+                                🎉 Bạn được miễn phí vận chuyển!
+                            </span>
+                        </div>
+                    }
+
+                    <div class="summary-row">
+                        <span>Tạm tính (@Model!.Count sản phẩm)</span>
+                        <span>@total.ToString("N0")đ</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Phí vận chuyển</span>
+                        <span>
+                            @if (shipping == 0)
+                            {
+                                <span style="color:var(--sage);font-weight:600">Miễn phí</span>
+                            }
+                            else
+                            {
+                                <text>@shipping.ToString("N0")đ</text>
+                            }
+                        </span>
+                    </div>
+                    <div class="summary-row total">
+                        <span>Tổng cộng</span>
+                        <span class="summary-total-price">@grandTotal.ToString("N0")đ</span>
+                    </div>
+
+                    <!-- Promo code -->
+                    <div style="margin-top:1.1rem;padding-top:1.1rem;border-top:1px solid var(--border)">
+                        <div style="font-size:.78rem;font-weight:600;color:var(--ink);margin-bottom:.4rem">
+                            🎟️ Mã giảm giá
+                        </div>
+                        <div class="promo-row">
+                            <input type="text" class="promo-input" placeholder="Nhập mã..." />
+                            <button class="promo-btn">Áp dụng</button>
+                        </div>
+                    </div>
+
+                    <!-- Checkout button — asp-area="" bắt buộc -->
+                    <a asp-area="" asp-controller="Order" asp-action="Checkout"
+                       class="btn btn-primary"
+                       style="width:100%;justify-content:center;margin-top:1rem;padding:1rem;font-size:1rem">
+                        <i class="fas fa-lock"></i> Tiến hành đặt hàng
+                    </a>
+
+                    <div style="display:flex;justify-content:center;align-items:center;gap:.75rem;margin-top:.9rem">
+                        <i class="fas fa-shield-alt" style="color:var(--sage);font-size:.8rem"></i>
+                        <span style="font-size:.72rem;color:var(--warm-gray)">Thanh toán bảo mật & an toàn</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
